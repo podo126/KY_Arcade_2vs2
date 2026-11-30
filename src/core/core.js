@@ -118,9 +118,10 @@ function pileImg(src,key,L){const k=key+'|'+L;if(PILE_C[k])return PILE_C[k];if(!
 const pileAlpha=L=>1-L*.15;
 /* 산 모양 배치: 벽에서부터 SL개 칸(칸 폭 SW) · 칸마다 쌓인 높이를 기억 → 다음 조각은 "높이 + 벽에서 먼 정도 x SLOPE + 랜덤"이 가장 낮은 칸에
    → 벽 쪽이 높고 가운데로 갈수록 낮은 불규칙한 산 · 조각마다 x ±1 · 높이 STEP-1 ~ STEP+1 랜덤 · 같은 seed 면 모든 기기에서 같은 모양
+   CENTER: 가운데 칸이 가장 높은 산 (칸마다 상한 = MAXH - 가운데에서 거리 x SLOPE → 끝까지 쌓여도 산 모양 유지)
    반환: [{dx 벽에서 거리, h 바닥에서 높이, L 흐림 단계 0~4}] (MAXH 에 닿은 칸은 더 안 쌓음) */
 function pileMound(n,seed,o){const H=new Array(o.SL).fill(0),out=[];let s=seed|0;const r=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-  for(let k=0;k<n;k++){let c=-1,best=1e9;for(let j=0;j<o.SL;j++){if(H[j]>=o.MAXH)continue;const v=H[j]+j*o.SLOPE+r()*(o.RND!=null?o.RND:o.SLOPE*1.2);if(v<best){best=v;c=j;}}
+  for(let k=0;k<n;k++){let c=-1,best=1e9;for(let j=0;j<o.SL;j++){const d=o.CENTER?Math.abs(j-(o.SL-1)/2):j;if(H[j]>=o.MAXH-(o.CENTER?d*o.SLOPE:0))continue;const v=H[j]+d*o.SLOPE+r()*(o.RND!=null?o.RND:o.SLOPE*1.2);if(v<best){best=v;c=j;}}
     if(c<0)break;const h=H[c];out.push({dx:c*o.SW+Math.floor(r()*3)-1,h,L:Math.min(4,Math.floor(h*5/o.MAXH))});H[c]+=o.STEP+Math.floor(r()*3)-1;}
   return out;}
 /* 시작 표시 (3종 공통): 3 → 2 → 1 → START! 만 · 카운트다운은 프레임 0~180, START! 는 시작 뒤 0.75초 */
@@ -314,10 +315,10 @@ function pushLobby(){if(!isLocal()&&NET.isHost)NET.send({t:'lobby',L:LOBBY});ren
 function charImg(id,k=2){const B=CHS[charOf(id).big];return `<img src="${B.src}" style="width:${B.w*k}px;height:${B.h*k}px">`;}
 function renderLobby(){const L=LOBBY,amP=isLocal()||NET.role==='player';
   const hn=L?L.slots.filter(s=>s&&!s.bot).length:0,need=needHumans();
-  $('lbInfo').innerHTML=(isLocal()?'연습 모드 · ':NET.role==='spectator'?'관전 중 · ':'')+`입장 <b>${hn} / 4</b> · ${need>=4?'4명이 모두 들어와 ':need>1?`${need}명 이상 들어와 `:''}모두 <b>READY</b> 후 방장이 <b>START</b> 하면 시작`+(hn<need?` · <b>${need-hn}명</b> 더 기다리는 중`:'');
+  $('lbInfo').innerHTML=(isLocal()?'연습 모드 · ':NET.role==='spectator'?'관전 중 · ':'')+`${need>=4?'4명이 모두 들어와 ':need>1?`${need}명 이상 들어와 `:''}모두 <b>READY</b> 후 방장이 <b>START</b> 하면 시작`+(hn<need?` · <b>${need-hn}명</b> 더 기다리는 중`:'');
   for(let i=0;i<4;i++){const el=$('slot'+i),s=L&&L.slots[i],mine=!!(s&&s.id===myId()),hs=!!(s&&s.id===hostSid()),rl=s&&s.ready?(hs?'START!':'READY!'):'';
     el.className='pslot fr'+(mine?' me':'')+(s?'':' empty')+(s&&s.ready?' rd':'');el.style.setProperty('--pc',PCOL[i]);
-    el.innerHTML=`<div class="pn"><span class="pp" style="background:${PCOL[i]}">${i+1}P</span><b class="ol2">${s?esc(s.name):'빈 자리'}</b>${mine?'<small>나</small>':''}</div>`+
+    el.innerHTML=`<div class="pn"><span class="pp" style="background:${PCOL[i]}">${i+1}P</span><b class="ol2">${s?esc(s.name):'빈 자리'}</b></div>`+
       `<div class="pc"><img class="arw${mine&&amP?'':' off'}" src="${CHS.ui_arrow}">${s?charImg(s.ch):'<span class="q">'+glyphImg('?',4,'#7fe0ff')+'</span>'}<div class="pcn">${s?esc(charOf(s.ch).name):'입장 대기 중'}</div></div>`+   /* 화살표 · 캐릭터 · 이름을 한 묶음으로 칸 세로 가운데 (화살표 자리는 모든 칸에 비워 둬서 높이를 맞춤) */
       (mine&&amP?`<div class="btn rdy ${s.ready?'fr-on on':'fr-item'}" data-act="ready">${rl||(hs?'START':'READY')}</div>`:`<div class="rst fr${rl?' on':''}">${s?rl||'대기 중':'&nbsp;'}</div>`);}
   const cd=L&&L.cd||0;$('lbCd').hidden=!cd;if(cd&&$('lbCd').dataset.v!==String(cd)){$('lbCd').dataset.v=cd;$('lbCd').innerHTML=glyphImg(String(cd),9,'#fff419');}if(cd!==LAST_CD){LAST_CD=cd;if(cd>0)AU.sfx('beep');}

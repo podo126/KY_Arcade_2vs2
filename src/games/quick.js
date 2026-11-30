@@ -54,14 +54,6 @@ function qkPile(i,S){const B=S.bk&&S.bk[i];if(!B)return;const X=qx(i);
   for(let side=0;side<2;side++){const L=B.filter((_,j)=>(j&1)===side),P=pileMound(L.length,i*2+side+3,QK_MOUND());
     P.forEach((p,k)=>{const src=qkBroken(L[k]);if(!src)return;const im=pileImg(src,'brk'+L[k],p.L);if(!im)return;
       g.globalAlpha=pileAlpha(p.L);g.drawImage(im,side?X+QW-36-p.dx:X+2+p.dx,QH-52-p.h);g.globalAlpha=1;});}}
-/* 와장창 그림(qk_crash 40x20)을 -14도 기울인 도트 그림 (가장 가까운 도트로 돌려서 번짐 없음) · 처음 한 번만 만듦 */
-let QK_CRASH=null;
-function qkCrash(){if(QK_CRASH)return QK_CRASH;const im=IMG.qk_crash;if(!im||!im.complete||!im.naturalWidth)return null;
-  const w=im.naturalWidth,h=im.naturalHeight,s=document.createElement('canvas');s.width=w;s.height=h;const sx=s.getContext('2d');sx.drawImage(im,0,0);const D=sx.getImageData(0,0,w,h).data;
-  const a=-14*Math.PI/180,co=Math.cos(a),si=Math.sin(a),W=Math.ceil(Math.abs(w*co)+Math.abs(h*si)),H=Math.ceil(Math.abs(w*si)+Math.abs(h*co)),c=document.createElement('canvas');c.width=W;c.height=H;
-  const x=c.getContext('2d'),O=x.createImageData(W,H);for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const dx=xx+.5-W/2,dy=y+.5-H/2,u=Math.floor(dx*co+dy*si+w/2),v=Math.floor(-dx*si+dy*co+h/2);
-    if(u<0||v<0||u>=w||v>=h)continue;const o=(v*w+u)*4,p=(y*W+xx)*4;for(let j=0;j<4;j++)O.data[p+j]=D[o+j];}
-  x.putImageData(O,0,0);return QK_CRASH=c;}
 function quickDraw(g,S,pd,me,f){R(0,0,480,270,MAP.cream);const N=pd.N;
   for(let i=0;i<4;i++){const X=qx(i),cx=X+QW/2,mine=i===me&&pd.my,st0=mine?pd.my.stun:S.st[i],stun=S.f-st0<QK.STUN,sk=S.f-st0;   /* 내 칸 멈춤은 내 기기 기준만 (방장 확인을 기다리면 멈춤이 길어짐) */
     g.save();g.beginPath();g.rect(X,QB,QW,QH-QB);g.clip();if(sk>=0&&sk<14)g.translate(((sk>>1)&1?1:-1)*Math.max(1,Math.round(3-sk/5)),sk&1?1:0);   /* 틀리면 그 사람 칸만 살짝 흔들림 (0.23초) */
@@ -84,7 +76,6 @@ function quickDraw(g,S,pd,me,f){R(0,0,480,270,MAP.cream);const N=pd.N;
     // 쿵야: 두다다다 — 누를 때마다 누른 쪽으로 몸이 쏠리고 다리가 번갈아 뻗음
     const last=fxs.length?fxs[fxs.length-1]:null,lt=last?S.f-last[2]:99,lean=lt<6?(last[3]===4?-5:5):0;
     koongWalk(i,cx+lean,QH-4,lean?(lean<0?-4:3):0,lean?(lean<0?3:-4):0,lt<4?2:0,{});
-    if(stun){const CR=qkCrash();if(CR)g.drawImage(CR,X+1,QB+3+(sk<4?-1:0));}   /* 와장창 그림: 왼쪽 위에 비스듬히 (접시 더미를 많이 가리지 않게) */
     g.restore();
     const c=S.combo[i];if(c>=5)K(`${c} COMBO`,cx,QB+2,c>=50?'#fff419':'#fff','center',9);
     quadFrame(i,S,me);}
