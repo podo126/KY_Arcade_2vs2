@@ -4,15 +4,14 @@ body{font:700 32px/1.2 var(--kr);user-select:none;-webkit-user-select:none;-webk
 #stage.nofilter::after{display:none}
 #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px);z-index:50}
 .bgck{position:absolute;inset:0;background:conic-gradient(#0b84b8 25%,transparent 0 50%,#0b84b8 0 75%,transparent 0) 0 0/64px 64px}
-.fr,.fr-item,.fr-on,.fr-warn,.fr-dark{border:16px solid transparent;border-image-slice:4 fill;border-image-width:16px;border-image-repeat:stretch;image-rendering:pixelated;box-sizing:border-box;background:none}
-.fr{border-image-source:var(--f-panel)}.fr-item{border-image-source:var(--f-item)}.fr-on{border-image-source:var(--f-on)}.fr-warn{border-image-source:var(--f-warn)}.fr-dark{border-image-source:var(--f-dark)}
+.fr,.fr-item,.fr-on,.fr-dark{border:16px solid transparent;border-image-slice:4 fill;border-image-width:16px;border-image-repeat:stretch;image-rendering:pixelated;box-sizing:border-box;background:none}
+.fr{border-image-source:var(--f-panel)}.fr-item{border-image-source:var(--f-item)}.fr-on{border-image-source:var(--f-on)}.fr-dark{border-image-source:var(--f-dark)}
 /* 글자 테두리 = 글자 도트 1칸 (Neo둥근모는 16px 의 배수로만 쓰므로 1/16em = 정확히 1도트) */
 .ol{--o:calc(1em/16);text-shadow:var(--o) 0 #000,calc(var(--o)*-1) 0 #000,0 var(--o) #000,0 calc(var(--o)*-1) #000,var(--o) var(--o) #000,calc(var(--o)*-1) var(--o) #000,var(--o) calc(var(--o)*-1) #000,calc(var(--o)*-1) calc(var(--o)*-1) #000}
 .ol2{--o:calc(1em/16);text-shadow:var(--o) 0 #000,calc(var(--o)*-1) 0 #000,0 var(--o) #000,0 calc(var(--o)*-1) #000}
 @keyframes blink{50%{opacity:0}}
 .scr{position:absolute;inset:0;display:none}.scr.on{display:block}
 .center{position:absolute;left:50%;transform:translateX(-50%)}
-#logo{position:absolute;left:50%;top:26px;width:330px;height:180px;margin-left:-165px;image-rendering:pixelated}
 h1.title{position:absolute;top:168px;left:0;right:0;text-align:center;margin:0;font-size:32px;color:var(--yellow)}
 h1.title small{display:block;font:16px var(--pf);color:var(--dim);margin-top:10px}
 /* 메인 타이틀: Neo둥근모 3배(48px) · 테두리 = 글자 도트 1칸(3px) 검정 + 아래 진한 그림자 → 글씨와 틀이 뭉치지 않게 */
@@ -39,22 +38,6 @@ body.touch .hint{display:none}
 #scr-game.on~#netst,body.ingame #netst{display:none}
 #netst{position:absolute;right:18px;top:14px;font:16px var(--pf);color:var(--dim);z-index:5}
 /* 로비 */
-.code-big{position:absolute;top:28px;left:0;right:0;text-align:center}
-.code-big b{display:block;font:64px var(--pf);color:var(--yellow);letter-spacing:14px;margin-top:10px}
-.code-big span{font-size:32px;color:var(--dim)}
-.teams{position:absolute;top:170px;left:70px;right:70px;display:flex;gap:40px}
-.team{flex:1;padding:18px 22px}
-.team h3{margin:0 0 12px;font-size:32px;text-align:center}
-.team.t0 h3{color:var(--cyan)}.team.t1 h3{color:var(--yellow)}
-.team .role{font-size:16px;color:var(--dim);text-align:center;margin:-6px 0 12px}
-.slot{display:flex;align-items:center;gap:10px;height:64px;padding:0 14px;margin-bottom:10px;font-size:32px}
-.slot .sw{width:14px;height:14px;border:3px solid #000}
-.slot .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slot .st{font-size:16px}.slot .st.ok{color:#58d838}.slot .st.wait{color:var(--dim)}
-.slot.me{border-image-source:var(--f-on);color:#000}.slot.me .st.wait{color:#5a4a00}
-.slot.empty{color:var(--dim);font-size:32px}
-.lob-btns{position:absolute;bottom:64px;left:50%;width:900px;margin-left:-450px}
-.specs{position:absolute;top:140px;left:0;right:0;text-align:center;font-size:16px;color:var(--dim)}
 /* 게임: 게임 화면 960x540 (도트 480x270의 2배 → 4K 6배) + 개인 점수표 */
 #gHead{position:absolute;left:12px;right:12px;top:30px;height:44px;display:flex;align-items:center;justify-content:space-between}
 #gTitle{font-size:32px;color:var(--yellow)}#gRoom{font:16px var(--pf);color:var(--dim)}
@@ -67,10 +50,6 @@ body.touch .hint{display:none}
 #gc{position:absolute;left:12px;top:90px;width:960px;height:540px;image-rendering:pixelated;background:#000;outline:4px solid #000}
 #board{position:absolute;left:984px;top:82px;width:284px;height:556px;padding:10px 12px}
 #bdTime{font:32px var(--pf);color:#fff;text-align:center;padding:4px 0 10px}
-.bd-sc{display:flex;gap:8px}
-.bd-t{flex:1 1 0;min-width:0;text-align:center;background:#064f75;border:3px solid #000;padding:6px 4px;font-size:16px}
-.bd-t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bd-t b{display:block;font:32px var(--pf);margin-top:6px;overflow:hidden;white-space:nowrap}
 .bd-cap{font-size:16px;color:var(--dim);text-align:center;margin:14px 0 8px;border-top:2px solid #7fe0ff;padding-top:8px}
 #bdRows{position:relative;height:248px}
 .bd-row{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#085a84;border:3px solid #000;transition:transform .35s cubic-bezier(.2,.8,.3,1.2);box-sizing:border-box}
@@ -94,20 +73,9 @@ body.touch.needA #scr-game.on #abtn{display:flex}
 .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:720px;padding:22px 34px;text-align:center}
 .panel h2{margin:0 0 14px;font-size:32px;color:var(--yellow)}
 .res{display:flex;gap:24px;justify-content:center;margin:10px 0 16px}
-.res .tb{width:300px;padding:12px}
-.res .tb .sc{font:32px var(--pf);margin:12px 0}
-.res .tb.t0 .sc{color:var(--cyan)}.res .tb.t1 .sc{color:var(--yellow)}
-.res .tb .nm{font-size:32px;color:var(--dim)}
-.res .tb .rd{font-size:16px;color:var(--dim);margin-top:6px}
 #resPs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 14px;font-size:32px}
-#resPs span{padding:4px 10px;background:#085a84;border:2px solid #000}#resPs span.mvp{background:var(--yellow);color:#000}
+#resPs span{padding:4px 10px;background:#085a84;border:2px solid #000}
 #resPs i{display:inline-block;width:10px;height:10px;border:2px solid #000;margin-right:6px}
-.res .tb.win{border-image-source:var(--f-on);color:#000}.res .tb.win .sc,.res .tb.win div:first-child{color:#000!important;text-shadow:none}.res .tb.win .nm,.res .tb.win .rd{color:#3a3000}
-table.rk{border-collapse:collapse;margin:0 auto;font-size:32px;min-width:620px}
-table.rk th{font-size:16px;color:var(--dim);padding:4px 10px;border-bottom:2px solid #7fe0ff}
-table.rk td{padding:4px 10px;text-align:center}table.rk td.n{text-align:left;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-table.rk td.s{color:var(--yellow);font-family:var(--pf);font-size:16px}
-table.rk tr.hi td{background:var(--yellow);color:#000}
 .small{font-size:16px;color:var(--dim)}
 #rot{display:none;position:fixed;inset:0;z-index:99;background:#0a8fc6;color:#fff;font:32px var(--kr);align-items:center;justify-content:center;text-align:center;line-height:1.6}
 @media (orientation:portrait){body.touch #rot{display:flex}}
@@ -115,32 +83,9 @@ table.rk tr.hi td{background:var(--yellow);color:#000}
 /* v3: 대기방 · 게임 카드 · 랭킹 탭 · 설정 */
 .rm-head{position:absolute;top:22px;left:0;right:0;display:flex;align-items:baseline;justify-content:center;gap:18px}
 .rm-head .ol{font-size:32px;color:#fff}.rm-head b{font:48px var(--pf);color:var(--yellow);letter-spacing:10px;text-shadow:3px 3px #000}
-.teams{top:96px;left:40px;right:40px;gap:24px}
-.team{padding:12px 18px}.team h3{margin:0 0 10px;font-size:32px}
-.slot{height:56px;margin-bottom:8px;font-size:32px}
-.gcard{position:absolute;left:40px;right:40px;top:330px;height:150px;display:flex;gap:22px;align-items:center;padding:12px 22px}
-.gcard .gi{font:32px var(--pf);color:var(--yellow);min-width:110px;text-align:center;flex:none}
-.gcard .gt{font-size:32px;color:#fff}.gcard .gd{font-size:16px;color:var(--dim);line-height:1.5;margin-top:6px}
-.gcard .gn{font-size:16px;color:var(--yellow);margin-left:auto;text-align:right;line-height:1.6}
-.members{position:absolute;left:40px;right:40px;top:492px;font-size:16px;color:var(--dim);text-align:center}
-.lob-btns{bottom:60px;width:1100px;margin-left:-550px}
-.lob-btns .btn{font-size:32px}
-.rk-tabs{display:flex;justify-content:center;align-items:center;gap:14px;margin:-4px 0 8px;font-size:32px;color:var(--yellow)}
 #scr-settings .btn{margin-bottom:8px}
 #resGame{font-size:16px}
 
-/* 팀 이름·색 */
-.thead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.team{min-width:0;flex:1 1 0}
-.tname{flex:1;min-width:0;width:0;font:700 32px var(--kr);background:#064f75;border:3px solid #7fe0ff;padding:2px 10px;outline:none;text-align:center}
-.tname:focus{border-color:var(--yellow)}.tname:disabled{background:transparent;border-color:transparent}
-.tcb{width:auto!important;flex:none;font-size:16px!important;padding:0 10px!important}
-.chips{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
-.chips i{width:22px;height:22px;border:3px solid #000;cursor:pointer;box-sizing:border-box}
-.chips i.on{outline:3px solid #fff;outline-offset:1px}.chips i.x{opacity:.25;cursor:not-allowed}
-.chips.ro i{cursor:default}.chips.ro i:not(.on){display:none}
-.teams{top:88px}.slot{height:50px;margin-bottom:6px}
-.gcard{top:352px;height:128px}.members{top:488px}
 
 /* 입력칸에 포커스가 가도 무대가 밀리지 않게 */
 #stage{overflow:clip}
@@ -154,24 +99,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 .ch{width:218px;height:330px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding-bottom:18px;cursor:pointer}
 .ch .chimg{height:190px;display:flex;align-items:flex-end}.ch img{image-rendering:pixelated}
 .ch b{font-size:32px}.ch small{font-size:16px;color:var(--dim)}.ch.on b{color:#000;text-shadow:none}.ch.on small{color:#5a4a00}
-.chn{font-size:16px;color:var(--dim)}.slot.me .chn{color:#5a4a00}
-/* 게임 설명 창 (대기방) · 게임 시작 전 설명창 */
-#how{position:absolute;inset:0;background:rgba(0,10,30,.7);z-index:20}
-.how-in{position:absolute;left:30px;right:30px;top:70px;bottom:70px;display:flex;flex-direction:column;padding:18px 22px}
-.how-top{display:flex;gap:26px;flex:1;min-height:0}
-.how-l{flex:none;width:640px}#howCv{width:640px;height:360px;image-rendering:pixelated;display:block;outline:3px solid #000;margin:0 auto}
-.how-r{flex:1;min-width:0;font-size:32px;line-height:1.5;overflow:hidden}
-.how-r h3,#introBody h3{margin:0 0 10px;font-size:32px;color:var(--yellow)}
-.how-r ol,#introBody ol{margin:0 0 10px;padding-left:24px}.how-r p,#introBody p{margin:6px 0;font-size:16px}
-.hw-c b,.hw-s b,.hw-t b{color:var(--yellow);margin-right:6px}
-.how-x{flex:none;display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:10px}
-/* 게임 설명 창 버튼 (마우스 · 터치): 이전 · 다음 · 닫기 */
-.how-x .keys{margin-right:auto}
+/* 게임 시작 전 설명창 */
+#introBody h3{margin:0 0 10px;font-size:32px;color:var(--yellow)}
+#introBody ol{margin:0 0 10px;padding-left:24px}#introBody p{margin:6px 0;font-size:16px}
+/* 작은 버튼 (테스트용 다음 게임) */
 .hbtn{display:inline-flex;align-items:center;justify-content:center;min-width:120px;height:44px;padding:0 14px;background:#fff;color:#000;border:3px solid #000;font-size:32px;cursor:pointer;box-sizing:border-box}
-.hbtn:active{background:var(--yellow)}.hbtn.x{background:var(--yellow)}
-.intro-m .hf{display:inline-block;padding:0 10px;cursor:pointer}
-body.touch .how-x .keys{display:none}
-.tonly{display:none}body.touch .tonly{display:inline}
+.hbtn:active{background:var(--yellow)}
 
 #intro{position:absolute;left:12px;top:90px;width:960px;height:540px;background:rgba(0,10,30,.72);z-index:7;display:flex;align-items:center;justify-content:center}
 #intro[hidden]{display:none}
@@ -184,7 +117,6 @@ body.touch .how-x .keys{display:none}
 #introBody .hw p,#introBody .hw li{font-size:32px}
 
 .intro-m{font-size:32px;color:var(--yellow);margin:-4px 0 8px;text-align:center}
-.res .tb .rd{line-height:1.7}
 
 /* 메인: 닉네임 · Password · 입장 · 관전 · 설정 */
 #scr-main h1.title{top:166px}
@@ -195,13 +127,11 @@ body.touch .how-x .keys{display:none}
 #passIn{letter-spacing:4px}
 
 /* 대기방 (개인전): 화면을 크게 4칸 · 칸마다 위에서부터 닉네임 / 캐릭터 / READY */
-.lb-info{position:absolute;top:66px;left:0;right:0;text-align:center;font-size:16px;color:var(--dim)}.lb-info b{color:var(--yellow)}
 .pslots{position:absolute;top:96px;left:24px;right:24px;bottom:130px;display:flex;gap:14px}
 .pslot{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;padding:12px 10px}
 .pslot .pn{display:flex;align-items:center;gap:8px;width:100%;justify-content:center;min-width:0}
 .pslot .pp{flex:none;font:16px var(--pf);color:#000;padding:5px 6px;border:3px solid #000}
 .pslot .pn b{font-size:32px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pslot .pn small{flex:none;font-size:16px;background:var(--yellow);color:#000;padding:1px 6px;border:2px solid #000}
 .pslot .pc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:0;padding-bottom:6px}
 .pslot .pc .arw{width:60px;height:60px;margin-bottom:20px;animation:arwBob .8s steps(1) infinite}   /* 내 캐릭터 위 화살표 (30x30 도트 2배) */
 @keyframes arwBob{50%{transform:translateY(6px)}}
@@ -212,10 +142,6 @@ body.touch .how-x .keys{display:none}
 .pslot.me{border-image-source:var(--f-on)}.pslot.me .pcn{color:#000}.pslot.me .pn b{color:#000;text-shadow:none}
 .pslot .rdy{width:92%;font:32px var(--pf);padding:8px 0}
 .pslot .rdy.on{color:#000}
-.pslot.rd{box-shadow:inset 0 -6px 0 #58d838}
-#scr-lobby .lob-btns{bottom:58px;width:840px;margin-left:-420px}
-#lbCd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;font:160px var(--pf);color:var(--yellow);pointer-events:none}
-#lbCd[hidden]{display:none}
 
 /* 최종 결과 (개인 순위) */
 #scr-result .panel{min-width:980px;padding:18px 30px}
@@ -233,7 +159,6 @@ body.touch .how-x .keys{display:none}
 /* 도트 글자 이미지 (대기방 빈 자리 ? · 시작 카운트다운): 정수배 확대 · 번짐 없음 */
 .pxg{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .pslot .pc .q{margin-bottom:34px}
-#lbCd{font:0/0 a;z-index:55}   /* 화면 필터(줄무늬) 위에 올려서 눌려 보이지 않게 */
 /* 점수표 한 줄: 왼쪽 순위 · 색 / 오른쪽 위 = 이름(24) · 아래 = 태그(12) + 점수 → 글씨를 키워도 이름이 잘리지 않음 */
 .bd-row{display:grid;grid-template-columns:24px 12px 1fr auto;grid-template-rows:28px 18px;column-gap:6px;row-gap:0;align-content:center;padding:0 10px}
 .bd-row .rk{grid-row:1/3;grid-column:1}.bd-row .sw{grid-row:1/3;grid-column:2}
@@ -245,8 +170,6 @@ body.touch .how-x .keys{display:none}
 /* 빈 자리 칸: 반투명(opacity) 대신 글자 색만 흐리게 → 안의 ? 가 화면 필터 위로 올라올 수 있음 */
 .pslot.empty{opacity:1}.pslot.empty .pn b,.pslot.empty .pcn{color:#7fb8d0}.pslot.empty .pp{filter:saturate(.5)}
 /* 게임 설명창은 대기방 ? · 화면 필터보다 위 · 본문은 12px(갈무리11 1배)로 한 화면에 */
-#how{z-index:53}
-.how-r .hw li,.how-r .hw p{font-size:16px;line-height:1.7}.how-r .hw>b{font-size:16px}
 .intro-m{font-size:16px}
 /* Neo둥근모 크기 정리: 32px 이 넘치는 곳은 16px (1배) */
 #introBody .hw p,#introBody .hw li{font-size:16px;line-height:1.75}.intro-in{font-size:16px}
@@ -254,7 +177,7 @@ body.touch .how-x .keys{display:none}
 #resPs{font-size:16px}
 /* 메인 메뉴: Neo둥근모 32px 에 맞춰 간격 정리 */
 #scr-main .menu{top:232px;gap:4px}
-#scr-main .field{padding:2px 16px}#scr-main .field label{font-size:16px;min-width:88px}
+#scr-main .field{padding:2px 16px}#scr-main .field label{font-size:32px;min-width:64px}
 #scr-main .field input{padding:0 10px;height:40px;box-sizing:border-box}
 #scr-main .btn{padding:0 14px;line-height:34px}
 
@@ -263,7 +186,7 @@ body.touch .how-x .keys{display:none}
 :root{--ink:#082b44;--ok:#58d838;--cut:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px))}
 /* 창틀 = 그림 조각(border-image) 대신 CSS 사각형 층으로 직접 그림 → 화면 배율이 정수가 아니어도 조각 이음새(얇은 줄)가 생기지 않음
    --L 테두리 · --F 바탕 · --H 위 하이라이트 · --D 아래 음영 · --S 아래 그림자 (테두리 16px 는 여백 · 창 = 위 0 ~ 아래 4px 전, 그림자 = 맨 아래 4px) */
-.fr,.fr-item,.fr-on,.fr-warn,.fr-dark{border-image:none!important;border-color:transparent;
+.fr,.fr-item,.fr-on,.fr-dark{border-image:none!important;border-color:transparent;
   --L:var(--ink);--F:rgba(10,62,98,.86);--H:rgba(255,255,255,.13);--D:rgba(0,0,0,.16);--S:rgba(0,20,40,.35);
   background:
     linear-gradient(var(--L),var(--L)) 2px 2px/2px 2px no-repeat,
@@ -281,7 +204,6 @@ body.touch .how-x .keys{display:none}
   background-origin:border-box;background-clip:border-box}   /* background 한 줄 뒤에 둬야 테두리 영역까지 그림 */
 .fr-item{--F:rgba(255,255,255,.15);--H:rgba(255,255,255,.35)}
 .fr-on,.btn.sel{--F:#fff419;--H:#fffbb0;--D:#d6c800}
-.fr-warn{--F:#e83a2a;--H:#ff8a7a;--D:#b02a1a}
 .fr-dark{--F:rgba(4,26,44,.92);--H:rgba(255,255,255,.1);--D:transparent}
 .btn.sel{color:var(--ink);text-shadow:none}
 .btn.sel::before{content:none}
@@ -293,26 +215,22 @@ body.touch .how-x .keys{display:none}
 .ol,.ol2{text-shadow:0 2px 0 var(--ink)}
 .rm-head .ol{letter-spacing:4px}
 /* 작은 칸들: 모서리 2px 깎기 (도트 모서리) */
-.kk,.hbtn,.pslot .pp,.pslot .pn small,.field input,.tname,.bd-row,.bd-t,.rrow,#resPs span,#gSpec .sd,.hw>b{clip-path:var(--cut);border-radius:0}
+.kk,.hbtn,.pslot .pp,.field input,.bd-row,.rrow,#resPs span,#gSpec .sd,.hw>b{clip-path:var(--cut);border-radius:0}
 .kk{border-width:2px;background:rgba(255,255,255,.08)}
 #gHint{font-size:16px;color:var(--dim)}#gHint .kk{font-size:16px}
-.field input,.tname{background:rgba(4,26,44,.6);border:2px solid rgba(255,255,255,.25)}
+.field input{background:rgba(4,26,44,.6);border:2px solid rgba(255,255,255,.25)}
 .field input:focus{border-color:var(--yellow)}
 /* 대기방 */
 .pslot .pp{border:0;padding:4px 8px}
-.pslot .pn small{border:0}
 .pslot.me{--L:var(--yellow);--F:rgba(14,74,112,.9);--H:rgba(255,244,25,.35)}.pslot.me .pcn{color:var(--dim)}.pslot.me .pn b{color:#fff;text-shadow:0 2px 0 var(--ink)}
 .pslot .rdy.on{--F:var(--ok);--H:#aaf496;--D:#38a824;color:#062600;text-shadow:none}
-.pslot.rd{box-shadow:none}   /* READY 는 버튼 · 상태칸 초록으로만 표시 (칸 아래 초록 띠가 창틀 그림자와 겹쳐 선처럼 보임) */
 /* 게임 화면: 2px 진한 테두리 + 모서리 깎기 + 아래 4px 그림자 (box-shadow 를 위·아래·옆으로만 → 모서리가 비어 도트 모양) */
 #gc{outline:0;box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink),0 8px 0 rgba(0,20,40,.35)}
-#howCv{outline:0;box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink)}
 /* 점수표 */
 .bd-cap{border-top:2px solid rgba(255,255,255,.15)}
 .bd-row{background:rgba(255,255,255,.08);border:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 .bd-row .sw,.rrow .sw,#resPs i{border:0}
 .bd-row.me{background:var(--yellow)}
-.bd-t{background:rgba(255,255,255,.08);border:0}
 #gSpec .sd{border:0}
 /* 결과 */
 .rrow{background:rgba(255,255,255,.08);border:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
@@ -320,7 +238,6 @@ body.touch .how-x .keys{display:none}
 .rrow.win{background:rgba(255,244,25,.16);color:#fff;box-shadow:inset 0 0 0 2px var(--yellow),inset 0 -4px 0 rgba(0,0,0,.18)}.rrow.win .rk,.rrow.win .pt{color:var(--yellow)}.rrow.win .gs,.rrow.win .gs b{color:var(--dim)}   /* 1위: 노란 채움 대신 노란 테두리 → 노란 이름도 보임 */
 #resPs span{border:0;background:rgba(255,255,255,.08)}
 /* 게임 설명 창 */
-#how{background:rgba(0,16,32,.62)}
 .hbtn{border:0;font-size:16px;height:40px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
 #pad div{border:0;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 #abtn{border:0;box-shadow:0 6px 0 rgba(0,0,0,.35)}
@@ -337,3 +254,30 @@ body.touch .how-x .keys{display:none}
 .pslot .rst.on{--L:var(--ink);--F:var(--ok);--H:#aaf496;--D:#38a824;--S:rgba(0,20,40,.35);color:#062600}
 /* 게임 시작 카운트다운 (대기방 카운트다운과 같은 큰 도트 글자) · 게임 화면 가운데 · 화면 필터 위 */
 #gCd{position:absolute;left:12px;top:90px;width:960px;height:540px;display:flex;align-items:center;justify-content:center;z-index:55;pointer-events:none}#gCd[hidden]{display:none}
+/* ===== 캐릭터 선택창: 카드 5장 (원본 도트 3배) · 다른 사람이 고른 카드는 어둡게 + 고른 사람 표시 ===== */
+#charList{top:150px;left:24px;right:24px;gap:10px}
+.ch{width:238px;height:300px;justify-content:center;gap:12px;padding:0 0 4px}
+.ch .chimg{height:auto}
+.ch.btn{padding:0 0 4px}
+.ch.sel b{color:var(--ink);text-shadow:none}.ch.sel small{color:#5a4a00}
+.ch.taken{cursor:default;--F:rgba(4,26,44,.6);--H:transparent}
+.ch.taken img{filter:grayscale(1) brightness(.55)}.ch.taken b{color:#7fb8d0}
+.ch small{font-size:16px;color:var(--dim);min-height:20px}.ch small i{font-style:normal}
+/* 대기방: 닉네임 · 캐릭터 · READY/START 만 → 칸을 아래까지 */
+#scr-lobby .pslots{top:84px;bottom:32px}
+/* 게임별 결과 점수창: 게임 화면 위 딤드 (설명창과 같은 자리) */
+#gres{position:absolute;left:12px;top:90px;width:960px;height:540px;background:rgba(0,16,32,.62);z-index:53;display:flex;align-items:center;justify-content:center}
+#gres[hidden]{display:none}
+.gres-in{width:900px;padding:16px 26px;text-align:center}
+.gres-in h3{margin:0 0 10px;font-size:32px;color:var(--yellow)}
+#gresBox{display:flex;flex-direction:column;gap:8px}
+#gresBox .rrow{height:70px}
+#gresBox .sc{font:32px var(--pf);color:#fff;min-width:96px;text-align:right}
+#gresBox .pt{font-size:32px;min-width:150px;text-align:right}#gresBox .pt small{font-size:16px;color:var(--dim)}
+#gresBox .nmw{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}#gresBox .nm{width:auto;display:block}#gresBox .gs{font-size:16px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gresBox .ci{width:64px}#gresBox .rrow{gap:10px}
+#intro{z-index:53;background:rgba(0,16,32,.62)}
+
+.hbtn[hidden]{display:none}   /* .hbtn 의 display 가 hidden 을 덮어 테스트 버튼이 방장이 아닌 기기에도 보이던 문제 */
+/* ===== 글자 비율 정리 ===== */
+.pslot .pcn{font-size:32px}   /* 대기방 캐릭터 이름 · 상태 문구: 칸 크기에 맞춰 32px */
+.rrow .nm{width:210px}   /* 최종 결과 이름 칸 (긴 이름은 16px 로 줄어듦) */

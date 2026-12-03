@@ -17,34 +17,32 @@
     <img id="logoImg" alt="KY Restaurant" style="position:absolute;left:50%;top:14px;width:264px;height:144px;margin-left:-132px;image-rendering:pixelated">
     <h1 class="title ol">미니게임 배틀</h1>
     <div class="menu">
-      <div class="field fr"><label>닉네임</label><input id="nameIn" maxlength="10" placeholder="최대 10자" autofocus></div>
-      <div class="field fr"><label>Password</label><input id="passIn" type="password" maxlength="12" placeholder="비밀번호" autocomplete="off" autocapitalize="characters"></div>
+      <div class="field fr"><label>ID</label><input id="nameIn" maxlength="10" placeholder="크리에이터 명" autofocus></div>
+      <div class="field fr"><label>PW</label><input id="passIn" type="password" maxlength="12" placeholder="YCC1211" autocomplete="off" autocapitalize="characters"></div>
       <div class="btn fr-item" data-act="enter">입장하기</div>
       <div class="btn fr-item" data-act="watch">관전하기 (큰 화면용)</div>
       <div class="btn fr-item" data-act="settings">설정</div>
     </div>
     <div class="hint"><span class="kk">↑</span><span class="kk">↓</span> 선택 · <span class="kk">Enter</span> 결정 · 패드·터치 가능</div>
   </section>
-  <!-- 대기방 -->
+  <!-- 캐릭터 선택 (입장 직후 · 다른 사람이 고른 캐릭터는 선택 불가) -->
+  <section class="scr" id="scr-char">
+    <div class="rm-head"><span class="ol">캐릭터 선택</span></div>
+    <div id="charList"></div>
+    <div class="hint"><span class="kk">←</span><span class="kk">→</span> 선택 · <span class="kk">Enter</span> 결정 · <span class="kk">Esc</span> 나가기</div>
+  </section>
+  <!-- 대기방: 닉네임 · 캐릭터 · READY(방장은 START) 만 -->
   <section class="scr" id="scr-lobby">
     <div class="rm-head"><span class="ol">LOBBY</span></div>
-    <div class="lb-info" id="lbInfo"></div>
     <div class="pslots"><div class="pslot fr" id="slot0"></div><div class="pslot fr" id="slot1"></div><div class="pslot fr" id="slot2"></div><div class="pslot fr" id="slot3"></div></div>
-    <div class="lob-btns row">
-      <div class="btn fr-item" id="bHow" data-act="how">게임 설명</div>
-      <div class="btn fr-item" data-act="settings">설정</div>
-      <div class="btn fr-item" data-act="leave">나가기</div>
-    </div>
-    <div id="lbCd" class="ol" hidden></div>
-    <div class="hint" id="lbHint"><span class="kk">←</span><span class="kk">→</span><span class="kk">↑</span><span class="kk">↓</span> 버튼 이동 · <span class="kk">Enter</span> 결정</div>
-    <div id="how" hidden><div class="how-in fr"><div class="how-top"><div class="how-l"><canvas id="howCv"></canvas></div><div class="how-r" id="howBody"></div></div>
-      <div class="how-x small"><span class="keys"><span class="kk">←</span><span class="kk">→</span> 넘기기 · <span class="kk">Enter</span><span class="kk">Esc</span> 닫기</span><b class="hbtn" data-hf="-1">◀ 이전</b><b class="hbtn" data-hf="1">다음 ▶</b><b class="hbtn x" data-hx="1">닫기 ✕</b></div></div></div>
   </section>
   <!-- 게임: 게임 화면 + 개인 점수표 -->
   <section class="scr" id="scr-game">
     <div id="gCd" hidden></div>
     <div id="gHead"><b id="gTitle" class="ol"></b><span id="gSpec" hidden><b class="sd" data-sd="-1">◀</b><span id="gSpecN" class="ol2"></span><b class="sd" data-sd="1">▶</b></span><span id="gRoom"></span></div>
     <canvas id="gc"></canvas>
+    <div id="intro" hidden><div class="intro-in fr"><div id="introBody"></div><div class="intro-f"><b id="introSec">6</b>초 뒤 시작합니다</div></div></div>
+    <div id="gres" hidden><div class="gres-in fr"><h3 class="ol" id="gresTitle"></h3><div id="gresBox"></div><div class="intro-f"><b id="gresSec">5</b><span id="gresNext"></span></div></div></div>
     <aside id="board" class="fr">
       <div id="bdTime">0:00</div>
       <div class="bd-cap">개인 순위 · 실시간</div>

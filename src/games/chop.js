@@ -102,8 +102,7 @@ regGame({id:'chop',title:'최고의 주방 알바',icon:'②',
   gimmick:'<b>돌</b> — 돌은 누르지 마세요! 누르면 콤보 끊김',
   win:'60초 동안 개인 점수 1위! (4명 모두 같은 악보)',
   desc:'떨어지는 재료가 화살표에 닿을 때 같은 방향키로 썰기!<br>4명 모두 같은 악보 · 콤보가 이어질수록 점수 배율 UP · 45초',
-  controls:{dir:'tap',a:false,label:'방향키 4개',hint:'<span class="kk">←</span><span class="kk">↑</span><span class="kk">→</span><span class="kk">↓</span> 썰기'},
-  demoSkip:290,   /* 게임 설명: 열자마자 재료가 떨어지는 장면부터 */
+  controls:{dir:'tap',a:false,label:'방향키 4개',hint:'<span class="kk">←</span><span class="kk">↑</span><span class="kk">→</span><span class="kk">↓</span> 썰기'},   /* 게임 설명: 열자마자 재료가 떨어지는 장면부터 */
   newSim:(s,c)=>new ChopSim(s,c),
   newView:()=>({N:null,J:[{},{},{},{}],myJ:{}}),
   full:true,
