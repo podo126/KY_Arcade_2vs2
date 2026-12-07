@@ -232,7 +232,7 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
   get isHost(){return !!this.id&&this.id===this.hostId;}};
 /* ---------- 화면 전환 · 메뉴 ---------- */
 let screen='main',sel=0;
-function show(s){screen=s;document.body.dataset.scr=s;if(s!=='game')document.body.classList.remove('specwide');document.body.classList.toggle('ingame',s==='game');document.querySelectorAll('.scr').forEach(el=>el.classList.toggle('on',el.id==='scr-'+s));sel=0;paintSel();
+function show(s){screen=s;document.body.dataset.scr=s;if(s!=='game'){document.body.classList.remove('specwide');document.body.classList.remove('intro');}document.body.classList.toggle('ingame',s==='game');document.querySelectorAll('.scr').forEach(el=>el.classList.toggle('on',el.id==='scr-'+s));sel=0;paintSel();
   const f=document.querySelector('#scr-'+s+' input[autofocus]');if(f&&!document.body.classList.contains('touch'))setTimeout(()=>f.focus(),30);else document.activeElement&&document.activeElement.blur&&document.activeElement.blur();}
 /* 화면에 보이는 버튼 위치를 기준으로 상하좌우 가장 가까운 버튼으로 이동 */
 function spatialMove(d){const L=btns();if(!L.length)return;const cur=L[sel]||L[0],c=cur.getBoundingClientRect(),cx=c.left+c.width/2,cy=c.top+c.height/2;let best=-1,bs=1e9;
@@ -244,7 +244,8 @@ function spatialMove(d){const L=btns();if(!L.length)return;const cur=L[sel]||L[0
     const fi=L[sel].querySelector('input');if(fi&&!document.body.classList.contains('touch'))fi.focus();}}   /* 입력칸을 고르면 키보드로 바로 입력 */
 /* 고를 수 있는 버튼: 지금 화면 + 관전 진행 제어 + 오른쪽 위 메인으로 */
 function btns(){return[...document.querySelectorAll('#scr-'+screen+' .btn:not([hidden])')].concat(ctlOn()?[...document.querySelectorAll('#ctlBtns .btn')]:[],$('homeBtn').hidden?[]:[$('homeBtn')]);}
-function paintSel(){const pl=screen==='game'&&!isSpec();btns().forEach((b,i)=>b.classList.toggle('sel',i===sel&&!pl));}   /* 게임 중 플레이어는 메뉴 선택 표시 없음 */
+function paintSel(){const pl=screen==='game'&&!isSpec();btns().forEach((b,i)=>b.classList.toggle('sel',i===sel&&!pl));
+  const c=$('ctlLbl');if(c){const b=btns()[sel],a=b&&b.dataset.act;c.textContent=a&&a.startsWith('ctl:')?CTL_NAME[a.slice(4)]||'':'';}}   /* 진행 제어: 고른 아이콘 버튼의 이름 */   /* 게임 중 플레이어는 메뉴 선택 표시 없음 */
 function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms);}
 /* 버튼 누름 효과 (마우스 · 터치 · Enter 모두): 2px 눌렸다가 돌아옴 */
 let PRESS=['',0];
@@ -393,7 +394,12 @@ function leaveToMain(){NET.close();GAME=null;LOBBY=null;MATCH=null;RES_AT=0;OSK=
 function onMembers(wasHost){
   if((GAME&&!GAME.host||screen==='result')&&wasHost&&wasHost!==NET.hostId){toast('방장 연결이 끊겨 대기방으로 돌아갑니다',4000);MATCH=null;toLobby();return;}   /* 방은 그대로 (다음 플레이어가 방장) */
   if(NET.isHost){if(!LOBBY)LOBBY={slots:[null,null,null,null]};
-    if(GAME&&GAME.host){for(const s of GAME.slots)if(s.human&&!s.left&&!NET.members.some(m=>m.id===s.id)){s.bot=true;s.left=true;toast(`${s.name} 님 연결이 끊겨 AI가 대신합니다`,3000);}sendFull();}
+    if(GAME&&GAME.host){for(const s of GAME.slots)if(s.human&&!s.left&&!NET.members.some(m=>m.id===s.id)){s.bot=true;s.left=true;toast(`${s.name} 님 연결이 끊겼습니다 · 같은 ID로 다시 들어오면 이어서 플레이`,3000);}
+      /* 튕긴 플레이어가 같은 ID로 다시 들어오면 원래 자리로 (게임 · 대기방 자리 모두) */
+      for(const m of players()){if(GAME.slots.some(s=>s.id===m.id))continue;const i=GAME.slots.findIndex(s=>s.human&&s.left&&s.name===m.name);if(i<0)continue;const s=GAME.slots[i],old=s.id;
+        s.id=m.id;s.left=false;s.bot=false;if(GAME.sim.dn&&!GAME.ended)GAME.sim.dn[i]=0;const ls=LOBBY&&LOBBY.slots.find(x=>x&&x.id===old);if(ls)ls.id=m.id;
+        toast(`${s.name} 님이 다시 들어왔습니다`,2500);NET.send({t:'msg',m:`${s.name} 님이 다시 들어왔습니다`});}
+      sendFull();}
     else{syncSlots();pushLobby();return;}}
   lobbyUpd();}
 function onNetLost(){toast('서버 연결이 끊겼습니다',4000);if(!(GAME&&GAME.local))leaveToMain();}
@@ -407,10 +413,12 @@ function onNet(o){switch(o.t){
   case 'F':{if(o.from!==NET.hostId)break;const sd=o.F&&o.F.seed;
     if(GAME&&!GAME.host&&o.gid&&(o.gid!==GAME.gid||sd!=null&&GAME.seed!=null&&sd!==GAME.seed)&&screen!=='result'){startView(o.gid,o.slots);GAME.seed=sd;toGame();}   /* 시작 알림을 놓쳤으면 여기서 따라감 (같은 게임을 다시 시작한 경우 포함) */
     if(GAME&&!GAME.host){if(GAME.seed==null)GAME.seed=sd;if(o.slots)GAME.slots=o.slots;if(GDEF.applyFull&&(sd==null||sd===GAME.seed))GDEF.applyFull(GAME.pd,o.F);}
-    else if(!GAME&&NET.role==='spectator'&&o.slots&&o.gid&&screen!=='result'){startView(o.gid,o.slots);GAME.seed=sd;if(GDEF.applyFull)GDEF.applyFull(GAME.pd,o.F);toGame();}break;}
+    else if(!GAME&&o.slots&&o.gid&&screen!=='result'&&(NET.role==='spectator'||o.slots.some(s=>s.id===NET.id&&!s.left))){startView(o.gid,o.slots);GAME.seed=sd;if(o.M)GAME.match=o.M;   /* 게임 중에 들어온 관전 · 튕겼다가 다시 들어온 플레이어 */
+      if(myIndex()>=0){GAME.pd.rejoin=1;toast('진행 중인 게임으로 다시 들어왔습니다',2500);}if(GDEF.applyFull)GDEF.applyFull(GAME.pd,o.F);toGame();}break;}
   case 's':if(GAME&&!GAME.host&&o.g===GAME.gid){if(GAME.intro>0&&o.S&&o.S.f>0)endIntro();recvSnap(o);}
-    else if(!GAME&&NET.role==='spectator'&&o.g&&screen!=='result'){const n=performance.now();if(n-(onNet.askF||0)>3000){onNet.askF=n;NET.send({t:'gm',g:o.g,need:-1},NET.hostId);}}break;   /* 게임 중에 들어온 관전: 방장에게 전체 상태(F) 요청 */   /* 다른 게임의 화면은 무시 · 'go' 를 놓쳤어도 화면이 움직이면 설명창 닫음 */
+    else if(!GAME&&(NET.role==='spectator'||screen==='char'||screen==='lobby')&&o.g&&screen!=='result'){const n=performance.now();if(n-(onNet.askF||0)>3000){onNet.askF=n;NET.send({t:'gm',g:o.g,need:-1},NET.hostId);}}break;   /* 게임 중에 들어온 관전: 방장에게 전체 상태(F) 요청 */   /* 다른 게임의 화면은 무시 · 'go' 를 놓쳤어도 화면이 움직이면 설명창 닫음 */
   case 'go':if(GAME&&!GAME.host)endIntro();break;
+  case 'ipg':if(GAME&&GAME.intro>0&&o.g===GAME.gid&&!isSpec()){INTRO_PG=o.p|0;renderIntro();}break;
   case 'gres':if(o.from===NET.hostId&&GAME&&!GAME.host&&o.G&&o.G.gid===GAME.gid)showGres(o.G);break;
   case 'in':if(GAME&&GAME.host){const i=GAME.slots.findIndex(s=>!s.bot&&s.id===o.from);if(i>=0)hostInput(i,o.e);}break;
   case 'gm':if(GAME&&o.g===GAME.gid&&GDEF.onMsg)GDEF.onMsg(o,GAME.host?GAME.sim:null);break;   /* 게임이 직접 주고받는 메시지 (부스 게임: 입력 기록 · 점수) */
@@ -430,12 +438,24 @@ function hostInput(i,e){GAME.sim.input(i,e);}
 function startView(gid,slots){GDEF=gdef(gid);GAME={host:false,slots,gid:GDEF.id,pd:GDEF.newView?GDEF.newView():{},buf:[],intro:1};}
 /* 게임 시작 전: 플레이어는 왼쪽 큰 화면에서 혼자 연습(점수 안 들어감 · 다른 기기와 안 맞춤) + 오른쪽에 설명 · 주의사항
    관전(큰 화면)은 설명창 · 방장 START 또는 진행 제어 [게임 시작] → 모두에게 'go' → 3초 카운트다운 → 본게임 */
-function showIntro(){const M=GAME.match;GAME.introAt=performance.now();$('intro').hidden=false;
-  $('introBody').innerHTML=(M?`<div class="intro-m">게임 ${M.i+1} / ${M.n}${isSpec()?'':' · 연습 시간'}</div>`:'')+howHTML(GDEF);
-  $('introF').innerHTML=GAME.host?'<b>START</b>(Enter)를 누르면 3초 뒤 본게임 시작':isSpec()?'진행 제어 <b>[게임 시작]</b>을 누르면 3초 뒤 시작':'방장 · 진행자가 시작하면 3초 뒤 본게임';}
+/* 설명창: 플레이어 = [게임 방법 | 기믹] 두 칸 한 화면 (왼쪽 큰 화면은 연습 게임) · 관전(큰 화면) = 페이지로 나눠 크게 (진행 제어 [◀ 설명] [설명 ▶] 로 넘김) */
+let INTRO_PG=0,INTRO_N=1;
+function showIntro(){GAME.introAt=performance.now();$('intro').hidden=false;document.body.classList.add('intro');INTRO_PG=0;renderIntro();
+  $('introF').innerHTML=GAME.host?'<b>START</b>(Enter)를 누르면 3초 뒤 본게임 시작':isSpec()?`진행 제어 <b class="ctl-i">${CTL_SVG.go}</b> 를 누르면 3초 뒤 시작`:'방장 · 진행자가 시작하면 3초 뒤 본게임';}
+function renderIntro(){if(!GAME||!GDEF)return;const M=GAME.match,G=GDEF,P=howParts(G),spec=isSpec(),
+    head=`<h3 class="ol">${esc(G.title)}</h3>`+(M?`<div class="intro-m">게임 ${M.i+1} / ${M.n}${spec?'':' · 연습 시간'}</div>`:'');
+  const per=4,gn=Math.ceil(P.gim.length/per);
+  if(!spec){const k=Math.max(0,Math.min(gn-1,INTRO_PG-1)),dots=gn>1?`<span class="gdots">${Array.from({length:gn},(_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</span>`:'';   /* 기믹 칸: 관전 진행 제어가 넘긴 페이지에 맞춤 (자동으로 넘기지 않음 · 버튼은 연습 게임에 씀) */
+    $('introBody').innerHTML=head+`<div class="intro-cols"><div class="ic-l">${P.how}</div>`+(gn?`<div class="ic-r"><div class="hw"><b>기믹${gn>1?` ${k+1} / ${gn}`:''}</b>${dots}<ul class="gml">${P.gim.slice(k*per,k*per+per).join('')}</ul></div></div>`:'')+'</div>';return;}
+  const pages=[P.how];for(let i=0;i<P.gim.length;i+=per)pages.push(`<div class="hw"><b>기믹${P.gim.length>per?` ${i/per+1} / ${Math.ceil(P.gim.length/per)}`:''}</b><ul class="gml">${P.gim.slice(i,i+per).join('')}</ul></div>`);
+  INTRO_N=pages.length;INTRO_PG=clamp(INTRO_PG,0,INTRO_N-1);
+  $('introBody').innerHTML=head+`<div class="intro-page">${pages[INTRO_PG]}</div>`+(INTRO_N>1?`<div class="intro-pg">${pages.map((_,i)=>`<i class="${i===INTRO_PG?'on':''}"></i>`).join('')}<span>${INTRO_PG+1} / ${INTRO_N}  ·  ${INTRO_PG?'기믹':'게임 방법'}</span></div>`:'');
+  CTL_KEY='';renderCtl();}
+function introFlip(d){if(!GAME||!(GAME.intro>0)||INTRO_N<2)return;const n=clamp(INTRO_PG+d,0,INTRO_N-1);if(n===INTRO_PG)return;INTRO_PG=n;AU.sfx('move');renderIntro();
+  if(NET.on)NET.send({t:'ipg',g:GAME.gid,p:n});}   /* 관전이 넘긴 페이지 → 모든 플레이어 설명창도 같이 */
 /* 방장: 연습 중 START → 본게임 (연습 화면이 뜨자마자 누른 것은 무시) */
 function introGo(){if(!GAME||!GAME.host||!(GAME.intro>0)||performance.now()-GAME.introAt<800)return false;AU.sfx('ok');endIntro();return true;}
-function endIntro(){if(!GAME||!(GAME.intro>0))return;GAME.intro=0;$('intro').hidden=true;if(GAME.host&&!GAME.local)NET.send({t:'go'});}
+function endIntro(){if(!GAME||!(GAME.intro>0))return;GAME.intro=0;$('intro').hidden=true;document.body.classList.remove('intro');if(GAME.host&&!GAME.local)NET.send({t:'go'});}
 /* 게임별 결과 점수창: 끝 화면 뒤 · 이번 게임 점수 순위 + 누적 점수 (확인 버튼을 누를 때까지) · 방장이 계산해 모두에게 보냄 */
 function gresHost(now){const R=GAME.sim.result();R.gid=GAME.gid;GAME.R=R;
   const G={gid:GAME.gid,ps:R.ps,lines:R.lines||[],tot:totals(MATCH.res.concat([R])),last:MATCH.i>=MATCH.order.length-1};
@@ -448,10 +468,13 @@ function showGres(G){if(!GAME)return;GAME.gresAt=performance.now();GAME.gresLast
       `<span class="nmw"><span class="nm" style="color:${PCOL[i]}">${esc(s.name||'')}</span><span class="gs">${esc(G.lines[i]||'')}</span></span><b class="sc">${G.ps[i].toLocaleString()}</b><b class="pt"><small>누적</small>${G.tot[i].toLocaleString()}</b></div>`;}).join('');
   $('gres').hidden=false;document.querySelectorAll('#gresBox .nm').forEach(b=>fitText(b,32,16));}
 /* 게임 설명: [조작] [기믹] [승리조건] 세 칸만, 한눈에 */
-function howHTML(G){return `<h3 class="ol">${esc(G.title)}</h3><div class="hw"><b>조작</b><ul>${(G.ctrl||[]).map(t=>`<li>${t}</li>`).join('')}</ul></div>`+
-  (G.gimmick?`<div class="hw"><b>기믹</b><p>${G.gimmick}</p></div>`:'')+`<div class="hw"><b>승리조건</b><p>${G.win||''}</p></div>`+
-  `<div class="hw"><b>주의</b><ul>${['어떤 쿵야를 골라도 <b>히트박스 · 능력은 모두 같아요</b>'].concat(G.caution||[]).map(t=>`<li>${t}</li>`).join('')}</ul></div>`;}
-function sendFull(){if(GAME&&GAME.host&&!GAME.local)NET.send({t:'F',F:GDEF.full?GAME.sim.full():null,slots:GAME.slots,gid:GAME.gid});}
+/* 설명 내용: how = 조작 · 승리조건 · 주의 / gim = 기믹 한 줄씩 (그림 + 이름 + 하는 일) */
+function howParts(G){const cau=(G.same===false?[]:['어떤 쿵야를 골라도 <b>히트박스 · 능력은 모두 같아요</b>']).concat(G.caution||[]),
+    li=a=>a.map(t=>`<li>${t}</li>`).join(''),ic=n=>{const I=n&&typeof BOOTH!=='undefined'&&BOOTH.icon?BOOTH.icon(n):null;if(!I)return'';   /* 도트 그림: 칸에 맞춰 정수배로 키움 (칸보다 크면 줄임) */
+      const[bw,bh,mx]=isSpec()?[84,76,5]:[34,30,2],f=Math.min(bw/I.w,bh/I.h),k=f>=1?Math.min(mx,Math.floor(f)):f;return`<img src="${I.u}" style="width:${Math.round(I.w*k)}px;height:${Math.round(I.h*k)}px" alt="">`;};
+  return{how:`<div class="hw"><b>조작</b><ul>${li(G.ctrl||[])}</ul></div><div class="hw"><b>승리조건</b><p>${G.win||''}</p></div>`+(cau.length?`<div class="hw"><b>주의</b><ul>${li(cau)}</ul></div>`:''),
+    gim:(G.gim||[]).map(x=>`<li class="gm"><span class="gi">${ic(x.ic)}</span><span class="gt"><b>${x.n}</b> ${x.d}</span></li>`)};}
+function sendFull(){if(GAME&&GAME.host&&!GAME.local)NET.send({t:'F',F:GDEF.full?GAME.sim.full():null,slots:GAME.slots,gid:GAME.gid,M:GAME.match});}
 function myIndex(){if(!GAME)return-1;return GAME.slots.findIndex(s=>(s.human||!s.bot)&&(GAME.local?s.id==='local':s.id===NET.id));}
 /* 관전 시점: 관전자는 ←→ (패드 · 화면 위 ◀▶ · 게임 화면 탭 · 숫자 1~4)로 볼 플레이어를 바꿈
    → 그 플레이어가 "나"처럼 표시됨 (YOU 표시 · 강조 칸 · 점수표 강조) · 입력은 보내지 않음 */
@@ -479,15 +502,25 @@ function confirmNext(force){if(!GAME||!GAME.host||!GAME.R||GAME.fin)return false
 function forceEnd(){if(!GAME||!GAME.host||GAME.ended)return;if(GAME.intro>0)endIntro();const sim=GAME.sim;sim.ph='end';sim.t=0;sim.done=true;sim.fz=1;
   GAME.ended=true;GAME.endAt=performance.now()-(END_SEC-1)*1000;if(!GAME.local)NET.send({t:'s',g:GAME.gid,S:sim.snap(true),ev:[],ai:GAME.slots.map(s=>s.left?2:0)});}
 /* ---------- 관전 = 진행 제어 (큰 화면 · 진행자 PC): 버튼을 누르면 방장 기기에 요청 → 방장이 실행 ---------- */
-const CTL_NAME={start:'게임 시작',go:'게임 시작 ▶',end:'이 판 끝내기',restart:'이 판 다시',lobby:'대기방으로',next:'다음 게임 ▶',last:'최종 결과 ▶'};
+/* 진행 제어 버튼 = 도트 아이콘 (이름은 고른 버튼 옆 글자 · 두 번 누르기 안내에) */
+const CTL_SVG=(()=>{const P=b=>`<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" stroke="currentColor">${b}</svg>`;
+  return{start:P('<polygon points="3,1 11,6 3,11" stroke="none"/>'),go:P('<polygon points="3,1 11,6 3,11" stroke="none"/>'),
+    pp:P('<polyline points="8,1.5 3.5,6 8,10.5" fill="none" stroke-width="2.2"/>'),np:P('<polyline points="4,1.5 8.5,6 4,10.5" fill="none" stroke-width="2.2"/>'),
+    end:P('<rect x="2" y="2" width="8" height="8" stroke="none"/>'),
+    restart:P('<path d="M9.6 7.2A4 4 0 1 1 7.6 2.4" fill="none" stroke-width="2"/><polygon points="6,0 11,2.6 6.6,5.4" stroke="none"/>'),
+    lobby:P('<polygon points="6,0.5 11.5,6 0.5,6" stroke="none"/><rect x="2" y="6" width="8" height="5.5" stroke="none"/><rect x="5" y="8" width="2" height="3.5" fill="#000" stroke="none" opacity=".55"/>'),
+    next:P('<polygon points="1.5,1 8,6 1.5,11" stroke="none"/><rect x="8.5" y="1" width="2.5" height="10" stroke="none"/>'),
+    last:P('<rect x="2" y="0.5" width="1.8" height="11" stroke="none"/><polygon points="3.8,1 11,3.5 3.8,6.5" stroke="none"/>')};})();
+const CTL_NAME={pp:'◀ 설명',np:'설명 ▶',start:'게임 시작',go:'게임 시작 ▶',end:'이 판 끝내기',restart:'이 판 다시',lobby:'대기방으로',next:'다음 게임 ▶',last:'최종 결과 ▶'};
 const ctlOn=()=>NET.on&&NET.role==='spectator'&&['lobby','game','result'].includes(screen);
 function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return['start'];if(screen==='result')return['lobby'];if(!GAME)return['lobby'];
-  if(GAME.gresAt)return[GAME.gresLast?'last':'next','restart','lobby'];return(GAME.intro>0?['go']:[]).concat(['end','restart','lobby']);}
+  if(GAME.gresAt)return[GAME.gresLast?'last':'next','restart','lobby'];return(GAME.intro>0?['go'].concat(INTRO_N>1?['pp','np']:[]):[]).concat(['end','restart','lobby']);}
 let CTL_KEY='',CTL_ASK='',CTL_AT=0;
 function renderCtl(){const L=ctlList(),k=L.join(),box=$('ctl');box.hidden=!L.length;if(k===CTL_KEY)return;const cur=btns()[sel],ca=cur&&cur.dataset.act;CTL_KEY=k;
-  $('ctlBtns').innerHTML=L.map(c=>`<div class="btn fr-item tb" data-act="ctl:${c}">${CTL_NAME[c]}</div>`).join('');
+  $('ctlBtns').innerHTML=L.map(c=>`<div class="btn fr-item tb ic${c==='go'||c==='start'||c==='next'||c==='last'?' pri':''}" data-act="ctl:${c}" title="${CTL_NAME[c]}">${CTL_SVG[c]||CTL_NAME[c]}</div>`).join('');
   const B=btns();let i=B.findIndex(b=>b.dataset.act===ca);if(i<0)i=B.findIndex(b=>b.dataset.act&&b.dataset.act.startsWith('ctl:'));if(i>=0&&(screen!=='lobby'||NET.role==='spectator')){sel=i;}paintSel();}
-function sendCtl(c){if(!NET.on||NET.role!=='spectator')return;if(!NET.hostId){toast('방에 플레이어가 없습니다');return;}
+function sendCtl(c){if(c==='pp'||c==='np'){introFlip(c==='np'?1:-1);return;}   /* 설명 넘기기: 이 화면에서만 */
+  if(!NET.on||NET.role!=='spectator')return;if(!NET.hostId){toast('방에 플레이어가 없습니다');return;}
   if(['end','restart','lobby'].includes(c)){const n=performance.now();if(CTL_ASK!==c||n-CTL_AT>2500){CTL_ASK=c;CTL_AT=n;toast(`한 번 더 누르면 [${CTL_NAME[c]}]`,2500);return;}CTL_ASK='';}   /* 되돌릴 수 없는 것은 두 번 */
   NET.send({t:'ctl',c:c==='last'?'next':c},NET.hostId);toast(`[${CTL_NAME[c]}] 요청`,1200);}
 function hostCtl(c,from){const say=m=>NET.send({t:'msg',m},from);

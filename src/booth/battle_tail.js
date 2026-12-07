@@ -17,8 +17,16 @@ function batMake(gid,seed,o){const B={gid,rng:batRng(seed),f:0,started:false,own
   const api={hi:o.hi||(()=>0),bgmRate:()=>{},sfx:B.own?n=>SFX.play(n):()=>{},mouse:null};
   const G=B.g=seeded(B,()=>new BAT_CLS[gid](api,false,{ch:o.ch||'yk'}));
   if(gid==='dance'){if(!B.own)G.snd=false;B.now0=Dance.prototype.now.bind(G);G.drawHelp=()=>{};}   /* 003: 시작 전에는 무대만 (설명창 없음) */
-  else{G.state='play';if(gid==='dodge')G.ban={t:0,txt:''};if(gid==='grow')G.earFx=true;}   /* 004: 귀를 타고 오르는 하얀 빛 (무대용만) */   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
+  else{G.state='play';if(gid==='dodge'){G.ban={t:0,txt:''};G.cheer.go=()=>{};}   /* 001: 응원 캐릭터 없음 (무대용 · 화면을 가려서) */if(gid==='grow')G.earFx=true;}   /* 004: 귀를 타고 오르는 하얀 빛 (무대용만) */   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
+  if(o.prac){if(gid==='dodge'){const hit=G.hit.bind(G);G.hit=(p,ob)=>{p.lives=G.P.lives+1;hit(p,ob);};}   /* 연습: 목숨 없이 (맞아도 목숨 그대로 · 아웃 없음) */
+    if(gid==='dance')G.P.drain=0;}   /* 연습: 하트가 줄지 않음 */
   return B;}
+/* 설명창 기믹 그림 (부스 도트 그대로 → 그림 주소) */
+const BAT_IC={bag:()=>dgBagImg('숙제','norm',false),drop:()=>dgBagImg('긴급','drop',false),zig:()=>dgBagImg('카톡','zig',false),big:()=>dgBagImg('야근','norm',true),
+  snack:()=>CHI.bit0,soju:()=>dgImg('soju'),umb:()=>dgSpr().umb.r,storm:()=>dgImg('cloud_dark'),
+  yk:()=>CHI.ykL,gold:()=>wkVar('gold'),fake:()=>wkVar('fake'),clock:()=>wkClock(),btn:()=>dnBtnSpr().a.r,btnD:()=>dnBtnSpr().d.r,onion:()=>spBald()};
+const BAT_ICU={};
+function batIcon(n){if(BAT_ICU[n])return BAT_ICU[n];try{const im=BAT_IC[n]&&BAT_IC[n]();if(!im||!im.width)return null;const c=mkCanvas(im.width,im.height);c.getContext('2d').drawImage(im,0,0);return BAT_ICU[n]={u:c.toDataURL(),w:im.width,h:im.height};}catch(e){return null;}}   /* {u 그림 주소, w · h 도트 크기} */
 /* 003 시간: 내 게임은 곡 시계(0.1ms 단위로 맞춤), AI 는 프레임 시계 → 기록해서 다른 기기도 같은 값으로 재생 */
 function batClock(B){if(B.gid!=='dance')return 0;return Math.round(B.now0()*1e4);}
 /* 한 프레임 진행: m = 입력, t = 003 시간(batClock 값) */
@@ -30,6 +38,8 @@ function batStart(B){const G=B.g;
   else G.api.sfx('start');}
 /* 끝났는지: 목숨이 다 닳음 · 클리어 · 제한 시간 끝 (001 은 대전 제한 시간 BAT_SEC) */
 function batDone(B){const G=B.g;return!!(G.over||G.cleared||G.state==='end'||G.state==='fail'||(B.gid==='dodge'&&B.f>=BAT_SEC.dodge*60));}
+/* 001 이른 탈락 (목숨이 다 닳음 · 제한 시간 전) */
+function batOut(B){return B.gid==='dodge'&&!!B.g.over;}
 function batScore(B){return B.g.score()|0;}
 /* 결과 점수창 한 줄 */
 function batLine(B){const G=B.g;try{
@@ -41,7 +51,7 @@ function batLine(B){const G=B.g;try{
 function batBot(B){try{return batMask(B.g.bot());}catch(e){return 0;}}
 /* 내 게임 입력에 붙이는 표시 */
 function batFlags(B){return B.gid==='dance'&&B.g.useSong===true?BAT_SONG:0;}
-return{W:224,H:288,SEC:BAT_SEC,KEYS,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
+return{W:224,H:288,SEC:BAT_SEC,KEYS,out:batOut,icon:batIcon,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
   sfxInit:()=>SFX.init(),setGame:x=>{game=x;},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
   /* 관전 화면(큰 화면)용 003 곡: 시작 신호에 맞춰 처음부터 (곡이 아직 준비 안 됐으면 false) */
   watchSong(){try{if(!DN_SND.init())return false;DN_SND.loadSong();if(!DN_SND.songReady()||!AU.on)return false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(DN_SND.ac.currentTime+.12,DN_SND.song.offset,null);return true;}catch(e){return false;}}};

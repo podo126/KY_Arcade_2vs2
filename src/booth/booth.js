@@ -1016,7 +1016,7 @@ class Dance{
           g.globalAlpha=row?.35:.2;R(g,sx-1,sy-1,4,9,c);g.globalAlpha=1;R(g,sx,sy,2,7,c);R(g,sx,sy,1,2,'#ffffff');}
         g.drawImage(S[k+dk].r,x,y);}}}
   /* 무대 캐릭터: 리듬게임 전용 시트 D(새 도트 · 3배, 위 4줄은 팔 여유) · 없으면 쪼꼬미 M 4배 */
-  dnSpr(){const D=CHS[this.ch].D;return D?{S:D,sz:'D',k:3,pad:4}:{S:CHS[this.ch].M,sz:'M',k:4,pad:0};}
+  dnSpr(){const D=CHS[this.ch].D;return D?{S:D,sz:'D',k:2,pad:4}:{S:CHS[this.ch].M,sz:'M',k:4,pad:0};}
   chH(){const d=this.dnSpr();return(d.S.h-d.pad)*d.k;}
   /* 16박 댄스 (8박 두 세트) · 박마다 몸을 눌렀다 늘이는 스쿼시 · 스트레치 (sx 가로 · sy 세로) · 콤보가 쌓일수록 동작이 커짐 (A: 1 → 1.5배)
      1세트: 왼쪽 스텝 · 콩콩 · 오른쪽 스텝 · 콩콩 · 높이 점프 · 팽이 턴 · 좌우 흔들기 · 만세
@@ -1189,6 +1189,18 @@ function wkPow(g,x,y,txt,u,c1='#fff419',c2='#ff3040'){const s=u<4?.6+u*.12:1;x=M
 /* 머리 위 작은 표지 (기믹 안내) */
 function wkBadge(g,x,y,txt,bg,fg='#000',kr=false){const w=(kr?txW(txt):txt.length*8)+10;R(g,x-w/2-1,y-1,w+2,20,'#000');R(g,x-w/2,y,w,18,bg);R(g,x-3,y+19,6,3,'#000');
   if(kr)K9(g,txt,x,y+3,fg,'center');else T(g,txt,x,y+4,fg,'center');}
+/* 슬로우 쿵야 표지: 자명종 시계 도트 21x21 (금색 종 2개 · 파란 테 · 흰 판 · 10시 10분 바늘 · 빨간 축 · 발) — 원을 도트로 계산해 한 번 그려 둠 */
+function wkClock(){if(wkClock.c)return wkClock.c;const W=21,H=23,c=mkCanvas(W,H),g=c.getContext('2d'),px=(x,y,col)=>R(g,x,y,1,1,col),cx=10,cy=13;
+  const K='#10202e',d=(x,y,a,b)=>Math.hypot(x-a,y-b);
+  for(const s of[-1,1]){const bx=cx+s*6,by=5;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r=d(x,y,bx,by);if(r<=3.7&&y<=by+2){const e=r>2.7||y===by+2;px(x,y,e?K:(x-bx)*s<0&&y<by?'#fff2a0':'#ffc820');}}}   /* 종 */
+  for(let x=cx-1;x<=cx+1;x++)px(x,1,K);px(cx,2,K);px(cx,3,K);   /* 망치 */
+  for(const s of[-1,1]){px(cx+s*5,21,K);px(cx+s*6,22,K);px(cx+s*5,22,K);px(cx+s*4,21,K);}   /* 발 */
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r=d(x,y,cx,cy);if(r>8.4)continue;
+    px(x,y,r>7.4?K:r>5.9?((x+y<cx+cy-4)?'#bfe8ff':(x+y>cx+cy+4)?'#1e64c8':'#3aa8ff'):r>5.2&&(x+y>cx+cy+2)?'#d6e4f0':'#ffffff');}
+  for(const[x,y]of[[cx,cy-5],[cx+5,cy],[cx,cy+5],[cx-5,cy]])px(x,y,'#7a8aa0');   /* 12 · 3 · 6 · 9 눈금 */
+  for(let k=0;k<=4;k++)px(cx,cy-k,K);   /* 긴 바늘: 12시 */
+  for(let k=1;k<=3;k++)px(cx+k,cy+k-1,K);   /* 짧은 바늘: 4시 쪽 */
+  px(cx,cy,'#ff4050');return wkClock.c=c;}
 /* 스트레스 얼굴 아이콘: 높으면 빨갛게 화남, 낮으면 초록 웃음 */
 function wkFace(g,x,y,sv,t){const c=sv>.66?'#ff4050':sv>.33?'#ffb020':'#50d850';R(g,x-11,y-8,22,16,'#000');R(g,x-8,y-11,16,22,'#000');R(g,x-10,y-7,20,14,c);R(g,x-7,y-10,14,20,c);
   if(sv>.33){R(g,x-6,y-3,4,2,'#000');R(g,x+2,y-3,4,2,'#000');R(g,x-5,y+4,10,2,'#000');if(sv>.66&&(t>>3)&1){R(g,x+6,y-10,2,5,'#a00010');R(g,x+4,y-8,5,2,'#a00010');}}
@@ -1313,7 +1325,7 @@ class Whack{
     if(h.k==='gold'&&(t&4))R(g,h.x+ri(-20,20),by-ri(20,60),2,2,'#fff');
     g.restore();
     /* 머리 위 표지: 기믹을 한눈에 */
-    if(show){const bx=h.x+26,byy=top+2;if(h.k==='clock'){const cx=bx,cy=byy+10;R(g,cx-11,cy-11,22,22,'#000');R(g,cx-9,cy-9,18,18,'#7fe0ff');R(g,cx-7,cy-7,14,14,'#fff');R(g,cx,cy-6,1,6,'#000');R(g,cx,cy,5,1,'#000');R(g,cx-12,cy-13,6,4,'#000');R(g,cx+6,cy-13,6,4,'#000');}
+    if(show){const bx=h.x+26,byy=top+2;if(h.k==='clock'){const w=(t>>3)&1;g.drawImage(wkClock(),bx-10+(w?1:0),byy-3);}   /* 슬로우: 자명종 (살짝 달달 떨림) */
       else if(h.k==='gold')wkBadge(g,bx,byy,'+500','#fff419');}}
   drawLabel(g,h){const b=WK_BTN[h.i],y=h.y0+13;
     if(b)wkKey(g,h.x,y,b,this.lit[b]);
@@ -1683,8 +1695,16 @@ function batMake(gid,seed,o){const B={gid,rng:batRng(seed),f:0,started:false,own
   const api={hi:o.hi||(()=>0),bgmRate:()=>{},sfx:B.own?n=>SFX.play(n):()=>{},mouse:null};
   const G=B.g=seeded(B,()=>new BAT_CLS[gid](api,false,{ch:o.ch||'yk'}));
   if(gid==='dance'){if(!B.own)G.snd=false;B.now0=Dance.prototype.now.bind(G);G.drawHelp=()=>{};}   /* 003: 시작 전에는 무대만 (설명창 없음) */
-  else{G.state='play';if(gid==='dodge')G.ban={t:0,txt:''};if(gid==='grow')G.earFx=true;}   /* 004: 귀를 타고 오르는 하얀 빛 (무대용만) */   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
+  else{G.state='play';if(gid==='dodge'){G.ban={t:0,txt:''};G.cheer.go=()=>{};}   /* 001: 응원 캐릭터 없음 (무대용 · 화면을 가려서) */if(gid==='grow')G.earFx=true;}   /* 004: 귀를 타고 오르는 하얀 빛 (무대용만) */   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
+  if(o.prac){if(gid==='dodge'){const hit=G.hit.bind(G);G.hit=(p,ob)=>{p.lives=G.P.lives+1;hit(p,ob);};}   /* 연습: 목숨 없이 (맞아도 목숨 그대로 · 아웃 없음) */
+    if(gid==='dance')G.P.drain=0;}   /* 연습: 하트가 줄지 않음 */
   return B;}
+/* 설명창 기믹 그림 (부스 도트 그대로 → 그림 주소) */
+const BAT_IC={bag:()=>dgBagImg('숙제','norm',false),drop:()=>dgBagImg('긴급','drop',false),zig:()=>dgBagImg('카톡','zig',false),big:()=>dgBagImg('야근','norm',true),
+  snack:()=>CHI.bit0,soju:()=>dgImg('soju'),umb:()=>dgSpr().umb.r,storm:()=>dgImg('cloud_dark'),
+  yk:()=>CHI.ykL,gold:()=>wkVar('gold'),fake:()=>wkVar('fake'),clock:()=>wkClock(),btn:()=>dnBtnSpr().a.r,btnD:()=>dnBtnSpr().d.r,onion:()=>spBald()};
+const BAT_ICU={};
+function batIcon(n){if(BAT_ICU[n])return BAT_ICU[n];try{const im=BAT_IC[n]&&BAT_IC[n]();if(!im||!im.width)return null;const c=mkCanvas(im.width,im.height);c.getContext('2d').drawImage(im,0,0);return BAT_ICU[n]={u:c.toDataURL(),w:im.width,h:im.height};}catch(e){return null;}}   /* {u 그림 주소, w · h 도트 크기} */
 /* 003 시간: 내 게임은 곡 시계(0.1ms 단위로 맞춤), AI 는 프레임 시계 → 기록해서 다른 기기도 같은 값으로 재생 */
 function batClock(B){if(B.gid!=='dance')return 0;return Math.round(B.now0()*1e4);}
 /* 한 프레임 진행: m = 입력, t = 003 시간(batClock 값) */
@@ -1696,6 +1716,8 @@ function batStart(B){const G=B.g;
   else G.api.sfx('start');}
 /* 끝났는지: 목숨이 다 닳음 · 클리어 · 제한 시간 끝 (001 은 대전 제한 시간 BAT_SEC) */
 function batDone(B){const G=B.g;return!!(G.over||G.cleared||G.state==='end'||G.state==='fail'||(B.gid==='dodge'&&B.f>=BAT_SEC.dodge*60));}
+/* 001 이른 탈락 (목숨이 다 닳음 · 제한 시간 전) */
+function batOut(B){return B.gid==='dodge'&&!!B.g.over;}
 function batScore(B){return B.g.score()|0;}
 /* 결과 점수창 한 줄 */
 function batLine(B){const G=B.g;try{
@@ -1707,7 +1729,7 @@ function batLine(B){const G=B.g;try{
 function batBot(B){try{return batMask(B.g.bot());}catch(e){return 0;}}
 /* 내 게임 입력에 붙이는 표시 */
 function batFlags(B){return B.gid==='dance'&&B.g.useSong===true?BAT_SONG:0;}
-return{W:224,H:288,SEC:BAT_SEC,KEYS,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
+return{W:224,H:288,SEC:BAT_SEC,KEYS,out:batOut,icon:batIcon,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
   sfxInit:()=>SFX.init(),setGame:x=>{game=x;},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
   /* 관전 화면(큰 화면)용 003 곡: 시작 신호에 맞춰 처음부터 (곡이 아직 준비 안 됐으면 false) */
   watchSong(){try{if(!DN_SND.init())return false;DN_SND.loadSong();if(!DN_SND.songReady()||!AU.on)return false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(DN_SND.ac.currentTime+.12,DN_SND.song.offset,null);return true;}catch(e){return false;}}};
