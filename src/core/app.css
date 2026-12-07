@@ -314,7 +314,7 @@ body[data-scr=result] #ctl{left:16px;bottom:10px}
 /* 최종 결과: 누적 점수 → 두구두구 → 짜잔! (순위 · 아이디 공개) */
 #resBox.fin{display:block;position:relative}
 #resBox.fin .rrow{position:absolute;left:0;right:0;top:0;transition:transform .8s cubic-bezier(.2,.8,.3,1.1),background .3s}
-#resBox.fin .rk{width:56px}
+#resBox.fin .rk{width:76px;white-space:nowrap;flex:none}
 #resBox.fin .nm.hid{color:var(--dim)!important}
 #resBox.fin .pt{min-width:170px;text-align:right}
 #resFx{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;z-index:5;pointer-events:none}
@@ -322,3 +322,5 @@ body[data-scr=result] #ctl{left:16px;bottom:10px}
 #resFx.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes roll{0%{transform:translate(-3px,-50%)}50%{transform:translate(3px,calc(-50% - 2px))}}
 @keyframes pop{0%{transform:translateY(-50%) scale(.3)}100%{transform:translateY(-50%) scale(1)}}
+#resFx img{background:rgba(6,22,36,.9);padding:14px 28px;box-shadow:0 0 0 3px var(--yellow)}
+#resBox.fin .gs{font-size:16px;white-space:nowrap}

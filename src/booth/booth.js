@@ -1575,13 +1575,16 @@ class Sprout{
      줄기 위치는 잎 그림의 몸통 줄(8번째 줄)에서 한 번만 읽음 */
   earCols(){if(this.ec)return this.ec;const im=CHI.ykL;if(!im||!im.complete||!im.width)return null;const c=mkCanvas(51,1),x=c.getContext('2d');x.drawImage(im,0,8,51,1,0,0,51,1);
     const D=x.getImageData(0,0,51,1).data,R2=[];let st=-1;for(let i=0;i<=51;i++){const on=i<51&&D[i*4+3]>0;if(on&&st<0)st=i;if(!on&&st>=0){R2.push([st,i]);st=-1;}}return this.ec=R2;}
-  drawEarFx(g,x0,tipY,bottom,t){const n=this.presses?this.presses.length:0;if(n<2)return;const C=this.earCols();if(!C)return;
-    const k=Math.min(1,n/(this.P.fever||14)),span=Math.max(12,bottom-tipY);g.save();
+  drawEarFx(g,x0,tipY,bottom,t){const n=this.presses?this.presses.length:0;if(n<1)return;const C=this.earCols();if(!C)return;
+    const k=Math.min(1,.35+n/(this.P.fever||14)),span=Math.max(16,bottom-tipY),sp=1.6+k*2.2;g.save();
     C.forEach(([a,b],s)=>{const w=b-a;if(w<2)return;
-      for(let j=0;j<4;j++){const L=6+((j*5+s*3)%6),p=(t*(2+k*2)+j*span/4+s*11)%span,y=Math.round(bottom-p),x=x0+a+1+((j*3+s*2)%Math.max(1,w-2)),y0=Math.max(tipY,y-L);
-        if(y<=tipY)continue;g.globalAlpha=(.22+.38*k)*Math.min(1,(y-tipY)/10);R(g,x,y0,1,y-y0,'#ffffff');}
-      g.globalAlpha=.12+.18*k;R(g,x0+a+1,Math.round(tipY)+4,1,Math.round(bottom-tipY-4),'#ffffff');});   /* 줄기 가장자리 은은한 빛 */
-    for(let j=0;j<3;j++){const q=(t*1.5+j*14)%40,x=x0+25+Math.round(Math.sin((t+j*40)*.07)*14),y=Math.round(tipY-2-q);g.globalAlpha=(.5+.4*k)*(1-q/40);R(g,x,y,2,2,'#ffffff');}
+      for(let j=0;j<2;j++){const p=(t*sp+j*span/2+s*9)%span,y=Math.round(bottom-p);   /* 아래에서 위로 쓸고 올라가는 하얀 띠 */
+        for(let r=0;r<12;r++){const yy=y+r;if(yy<=tipY+2||yy>=bottom)continue;g.globalAlpha=(.55*k)*(1-r/12);R(g,x0+a,yy,w,1,'#ffffff');}}
+      for(let j=0;j<3;j++){const L=5+((j*5+s*3)%5),p=(t*(sp+1)+j*span/3+s*13)%span,y=Math.round(bottom-p),x=x0+a+1+((j*2+s)%Math.max(1,w-3)),y0=Math.max(tipY+2,y-L);   /* 빠른 빛줄기 */
+        if(y<=tipY+2)continue;g.globalAlpha=.45+.45*k;R(g,x,y0,2,y-y0,'#ffffff');}});
+    for(let j=0;j<6;j++){const q=(t*(1+k)+j*11)%48,side=j&1?1:-1,x=x0+25+side*(14+((j*7)%9))+Math.round(Math.sin((t+j*30)*.08)*2),y=Math.round(bottom-8-q*((bottom-tipY)/48));   /* 귀 옆으로 떠오르는 빛 알갱이 */
+      g.globalAlpha=(.4+.5*k)*(1-q/48);R(g,x,y,2,2,'#ffffff');}
+    g.globalAlpha=(.35+.4*k)*(.6+.4*Math.sin(t*.3));R(g,x0+21,Math.round(tipY)-6,10,2,'#ffffff');R(g,x0+25,Math.round(tipY)-10,2,10,'#ffffff');   /* 귀 끝 반짝 */
     g.restore();}
   draw(g){const t=this.tick,bad=this.mode==='bad'&&this.state==='play',st=this.stage(),[ox,oy]=this.J.off(),x0=SP_CX-25;
     const top=SP_OB-65-this.hop,ext=this.shown*SP_PXCM,tipB=top+SP_EARIN-ext-9;   /* 아래 화면 기준 귀 끝 */

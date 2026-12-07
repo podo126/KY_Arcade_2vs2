@@ -243,7 +243,7 @@ function spatialMove(d){const L=btns();if(!L.length)return;const cur=L[sel]||L[0
     const fi=L[sel].querySelector('input');if(fi&&!document.body.classList.contains('touch'))fi.focus();}}   /* 입력칸을 고르면 키보드로 바로 입력 */
 /* 고를 수 있는 버튼: 지금 화면 + 관전 진행 제어 + 오른쪽 위 메인으로 */
 function btns(){return[...document.querySelectorAll('#scr-'+screen+' .btn:not([hidden])')].concat(ctlOn()?[...document.querySelectorAll('#ctlBtns .btn')]:[],$('homeBtn').hidden?[]:[$('homeBtn')]);}
-function paintSel(){btns().forEach((b,i)=>b.classList.toggle('sel',i===sel));}
+function paintSel(){const pl=screen==='game'&&!isSpec();btns().forEach((b,i)=>b.classList.toggle('sel',i===sel&&!pl));}   /* 게임 중 플레이어는 메뉴 선택 표시 없음 */
 function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms);}
 /* 버튼 누름 효과 (마우스 · 터치 · Enter 모두): 2px 눌렸다가 돌아옴 */
 let PRESS=['',0];
@@ -469,7 +469,7 @@ function gameOK(){if(!GAME||!GAME.gresAt)return false;if(GAME.host)confirmNext(f
 /* 다음 게임으로: 결과창이 뜬 뒤 1.5초 지나야 받음 (연타 중이던 버튼으로 바로 넘어가지 않게) · force = 진행 제어 */
 function confirmNext(force){if(!GAME||!GAME.host||!GAME.R||GAME.fin)return false;if(!force&&performance.now()-GAME.gresAt<1500)return false;GAME.fin=1;AU.sfx('ok');finishHost();return true;}
 /* 이 판 바로 끝내기 (진행 제어): 지금 점수로 끝 → 결과창 */
-function forceEnd(){if(!GAME||!GAME.host||GAME.ended)return;if(GAME.intro>0)endIntro();const sim=GAME.sim;sim.ph='end';sim.t=0;sim.done=true;sim.tag=null;
+function forceEnd(){if(!GAME||!GAME.host||GAME.ended)return;if(GAME.intro>0)endIntro();const sim=GAME.sim;sim.ph='end';sim.t=0;sim.done=true;sim.fz=1;
   GAME.ended=true;GAME.endAt=performance.now()-(END_SEC-1)*1000;if(!GAME.local)NET.send({t:'s',g:GAME.gid,S:sim.snap(true),ev:[],ai:GAME.slots.map(s=>s.left?2:0)});}
 /* ---------- 관전 = 진행 제어 (큰 화면 · 진행자 PC): 버튼을 누르면 방장 기기에 요청 → 방장이 실행 ---------- */
 const CTL_NAME={start:'게임 시작',go:'바로 시작',end:'이 판 끝내기',restart:'이 판 다시',lobby:'대기방으로',next:'다음 게임 ▶',last:'최종 결과 ▶'};
@@ -530,7 +530,7 @@ function showFinal(F){AU.bgm(false);show('result');FIN_T.forEach(clearTimeout);F
   $('resTitle').textContent='최종 점수';$('resGame').textContent=`미니게임 ${F.games.length}판 누적 점수`;$('resPs').innerHTML='';$('resNote').innerHTML='&nbsp;';
   const box=$('resBox');box.classList.add('fin');box.style.height=(4*FIN_H-8)+'px';
   box.innerHTML=[0,1,2,3].map(i=>`<div class="rrow" id="fr${i}" style="transform:translateY(${i*FIN_H}px)"><b class="rk" style="color:${PCOL[i]}">${i+1}P</b><i class="sw" style="background:${PCOL[i]}"></i><span class="ci">${charImg(F.slots[i].ch,1)}</span><span class="nm hid">? ? ?</span>`+
-    `<span class="gs">${F.games.map(g=>`${esc(gdef(g.gid).title)} <b>${(g.ps[i]|0).toLocaleString()}</b>`).join(' · ')}</span><b class="pt">0</b></div>`).join('');
+    `<span class="gs">${F.games.map((g,n)=>`${String(n+1).padStart(3,'0')} <b>${(g.ps[i]|0).toLocaleString()}</b>`).join(' · ')}</span><b class="pt">0</b></div>`).join('');
   AU.sfx('end');const t0=performance.now();
   (function up(){if(screen!=='result')return;const k=clamp((performance.now()-t0)/1800,0,1),e=1-Math.pow(1-k,3);
     for(let i=0;i<4;i++){const el=document.querySelector('#fr'+i+' .pt');if(el)el.textContent=Math.round(F.tot[i]*e).toLocaleString();}if(k<1)requestAnimationFrame(up);})();

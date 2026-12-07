@@ -31,14 +31,14 @@ class BoothSim{
     this.sec=BOOTH.SEC[gid];this.tm=this.sec*60;this.pd=btView();this.pd.host=this;}
   input(){}
   /* 플레이어 i 의 입력 기록 · 점수 받기 (방장 자신 · AI 는 바로, 다른 기기는 'gm' 메시지로) */
-  rep(i,o){const P=this.pd;btMerge(P,i,o);if(o.sc!=null)this.ps[i]=o.sc|0;if(o.dn)this.dn[i]=1;if(o.ln!=null)this.ln[i]=String(o.ln).slice(0,40);}
+  rep(i,o){const P=this.pd;btMerge(P,i,o);if(this.fz)return;if(o.sc!=null)this.ps[i]=o.sc|0;if(o.dn)this.dn[i]=1;if(o.ln!=null)this.ln[i]=String(o.ln).slice(0,40);}
   step(){this.f++;
     if(this.ph==='cd'){if(this.t%60===0&&this.t>0)this.ev.push('beep');if(--this.t<=0){this.ph='play';this.p0=this.f;this.ev.push('go');}return;}
     if(this.ph==='end'){if(--this.t<=0)this.done=true;return;}
     const el=this.f-this.p0;this.tm=Math.max(0,this.sec*60-el);
     this.slots.forEach((s,i)=>{if(s.left)this.dn[i]=1;});   /* 연결이 끊긴 자리: 지금 점수로 끝 */
     if(this.dn.every(Boolean)||el>(this.sec+BT.GRACE)*60){this.ph='end';this.t=150;this.ev.push('win');}}
-  snap(net){const S={f:this.f,ph:this.ph,t:this.t,tm:this.tm,ps:this.ps.slice(),dn:this.dn.slice(),seed:this.seed,tag:this.dn.map(v=>v?'FINISH':'')};
+  snap(net){const S={f:this.f,ph:this.ph,t:this.t,tm:this.tm,fz:this.fz?1:0,ps:this.ps.slice(),dn:this.dn.slice(),seed:this.seed,tag:this.dn.map(v=>v?'FINISH':'')};
     if(net)S.B=this.pd.L.map((L,i)=>btPack(this.pd,i,Math.max(0,L.length-BT.KEEP)));
     return S;}
   /* 처음부터의 기록 전부 (게임 중에 들어온 관전 · 기록이 빠진 기기용) */
@@ -62,7 +62,7 @@ function btEnsure(P,S,me){if(S.seed==null)return;if(P.seed==null)P.seed=GAME.see
 function btTick(P,S,me){const H=GAME.host?P.host:null;
   for(let i=0;i<4;i++){const B=P.E[i];if(!B)continue;
     if(B.kind==='own'||B.kind==='bot'){
-      if(B.stop)continue;if(B.gid==='dodge'&&BOOTH.done(B)){B.stop=true;continue;}   /* 001: 끝나면 멈춤 (002 · 003 · 004 는 끝 화면 움직임을 이어서) */
+      if(B.stop||S.fz)continue;if(B.gid==='dodge'&&BOOTH.done(B)){B.stop=true;continue;}   /* S.fz: 진행자가 끝낸 판은 그 자리에서 멈춤 */   /* 001: 끝나면 멈춤 (002 · 003 · 004 는 끝 화면 움직임을 이어서) */
       const m=(B.kind==='own'?BOOTH.mask(btHeld()):BOOTH.bot(B))|BOOTH.flags(B),t=BOOTH.clock(B);
       P.L[i][B.f]=m;if(B.gid==='dance')P.T[i][B.f]=t;BOOTH.step(B,m,t);}
     else{const L=P.L[i],T=P.T[i];let n=0;const lag=L.length-BT.DELAY-B.f,max=lag>60?8:lag>20?3:1;   /* 늦어지면 빨리 감아서 따라잡음 */
