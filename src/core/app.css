@@ -324,3 +324,19 @@ body[data-scr=result] #ctl{left:16px;bottom:10px}
 @keyframes pop{0%{transform:translateY(-50%) scale(.3)}100%{transform:translateY(-50%) scale(1)}}
 #resFx img{background:rgba(6,22,36,.9);padding:14px 28px;box-shadow:0 0 0 3px var(--yellow)}
 #resBox.fin .gs{font-size:16px;white-space:nowrap}
+
+/* ===== 무대용 v1.5 ===== */
+body:not(.rdy) #stage{visibility:hidden}   /* 불러오는 동안은 검은 화면 (화면 크기를 맞추기 전에 로고가 구석에 비치지 않게) */
+/* 플레이어: 게임 전 연습 · 설명 — 왼쪽 큰 화면은 연습 게임, 설명은 오른쪽 칸(다른 3명 자리)을 덮음 */
+body:not(.specwide) #intro{left:748px;width:520px;background:#0b2a44;align-items:flex-start}
+body:not(.specwide) #intro .intro-in{width:auto;padding:14px 18px;margin:0;box-sizing:border-box;height:100%;display:flex;flex-direction:column}
+body:not(.specwide) #intro #introBody{flex:1}
+#intro .intro-f{font-size:16px;color:#fff;animation:blink 1.2s steps(2) infinite}#intro .intro-f b{font-size:16px}
+#introBody .hw{margin:0 0 8px}#introBody h3{margin:0 0 6px}
+/* 관전(큰 화면) · 부스 게임: 점수표 없이 4명 화면을 가득 (게임 이름 · 시간은 캔버스 맨 위, 진행 제어 · 메인 버튼은 오른쪽 위) */
+body.specwide #board,body.specwide #gHead,body.specwide #gHint{display:none}
+body.specwide #gc,body.specwide #intro,body.specwide #gres,body.specwide #gCd{left:12px;top:7px;width:1256px;height:706px}
+body.specwide[data-scr=game] #ctl{left:auto;right:170px;top:14px}
+body.specwide #intro{top:80px;height:633px}
+body.specwide #ctl .ctl-cap{display:none}   /* 관전 큰 화면: 버튼만 (게임 이름과 겹치지 않게) */
+body.hashome #gHead{right:170px}   /* 게임 위 줄(연습 모드 표시)이 오른쪽 위 [메인으로] 버튼과 겹치지 않게 */

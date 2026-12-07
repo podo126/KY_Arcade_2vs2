@@ -29,7 +29,6 @@ function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.heig
 function R(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 /* 위험 표시 깜빡임 (공통 기준): 12프레임 켜짐 / 12프레임 꺼짐 = 초당 2.5번 → 눈으로 확실히 보이고, 광과민 기준(초당 3번 이하)도 지킴.
    t = 예고가 시작된 뒤 지난 프레임 (0부터 켜진 상태로 시작) */
-const CONT_CUT=.3;   /* 이어하기·부활 시 점수 차감 비율 (0.3 = 30% 차감, 10점 단위 내림) */
 const BLINK_HALF=12;function warnBlink(t){return Math.floor(t/BLINK_HALF)%2===0;}
 /* 픽셀 글자: 글자를 8배 크기로 그린 뒤 도트마다 가운데 픽셀만 읽어 1도트 해상도 그림으로 만듦(있음/없음 두 단계).
    작은 크기로 바로 그리면 브라우저 글꼴 보정 때문에 픽셀 글꼴 모양이 찌그러짐. 결과를 도트 격자에 맞춰 붙임 → 확대해도 번짐 없이 정사각형 도트 */
@@ -65,7 +64,7 @@ function K(g,s,x,y,c='#fff',al='left',sz=12){const n=sz>12?32:16;pxText(g,n+'px 
    opt.ch 는 5종(yk · jm · sk · mk · bk) 중 하나. 게임용 작은 도트(M · Q · U)가 없는 sk · mk · bk 는 drawCh 가 정면 원본(L)을 줄여서 대신 그림 */
 
 /* 난이도: 부스용 단일 난이도 (선택 화면 없음 · 랭킹도 게임당 하나). 게임은 생성될 때 DIFF 값을 읽음 */
-const DIFF={id:'normal',name:'NORMAL',spd:1,hp:1,fire:1,lives:3,cont:true};   /* cont: 게임 오버 시 이어하기 가능 */
+const DIFF={id:'normal',name:'NORMAL',spd:1,hp:1,fire:1,lives:3};   /* 이어하기 없음: 게임 오버 = 한 판 끝 */
 
 /* ===== core/pixart.js ===== */
 /* ┌─────────────────────────────────────────────────────────
@@ -153,7 +152,6 @@ function GV(game,key,demo){return demo?0:DV(game,key);}
    │ · 기준: 네 게임 모두 '잘한 한 판 ≈ SCORE_REF 점'이 되도록 게임별 배율 SCORE_MUL 을 맞춤 (게임 안의 원래 점수 × 배율)
    │ · 단위: 화면 · 랭킹에 나가는 점수는 항상 10점 단위. 배율을 곱하고 남는 끝수는 모아 뒀다가 다음 득점에 더함 (버려지는 점수 없음)
    │ · 장부: ScoreBook 이 한 판 점수를 가짐 (1인 전용)
-   │ · 이어하기: 점수의 CONT_CUT(30%) 차감 → ScoreBook.cut
    └───────────────────────────────────────────────────────── */
 const SCORE_REF=20000;
 const SCORE_MUL={dodge:.5, whack:1, dance:.25, grow:80};   // 001 할 일 피하기 · 002 스트레스 뿅망치 · 003 쿵야 온 더 스테이지 · 004 기묘한 양파실험(귀 성장값 1 = 80점)
@@ -163,7 +161,6 @@ class ScoreBook{
   pt(raw){return Math.round(raw*this.mul/10)*10;}   /* 득점 표시용 (+500 등): 배율을 곱해 10점 단위로 */
   add(raw){const a=raw*this.mul+this.r,p=a>=0?Math.floor(a/10)*10:Math.ceil(a/10)*10;this.r=a-p;this.v=Math.max(0,this.v+p);return p;}   /* 원래 점수 raw × 배율을 더함 · 실제로 더한 점수 반환 */
   set(raw){this.v=scoreUnit(Math.max(0,raw*this.mul));this.r=0;return this.v;}   /* 진행값으로 점수가 정해지는 게임 (004 귀 성장값) */
-  cut(rate){this.v=scoreUnit(this.v*(1-rate));this.r=0;return this.v;}
   get(){return this.v;}
   reset(){this.v=0;this.r=0;}}
 
@@ -509,9 +506,6 @@ class Dodge{
     this.storm={next:60*this.P.storm,ph:'',t:0};}
   score(){return this.pl[0].score;}
   resultText(){return this.pl[0].score.toLocaleString()+'점  ·  LV '+(this.lv+1);}
-  /* 이어하기: 점수·레벨·진행 시간 그대로, 목숨만 다시 채우고 화면의 할 일을 비운 뒤 잠깐 무적 */
-  cont(){const s=this.SB.cut(CONT_CUT);this.over=false;this.pl[0]=this.mkP();this.pl[0].score=s;this.pl[0].inv=150;this.J.setFever(false);
-    this.obj=[];this.fx=[];this.spT=60;this.storm={next:60*this.P.storm,ph:'',t:0};this.ban={t:60,txt:'CONTINUE!'};}
   add(p,n){this.SB.add(n*this.J.mult());p.score=this.SB.get();}   /* 점수 배율은 SCORE_MUL (core/score.js) */
   pt(n){return this.SB.pt(n);}
 
@@ -618,7 +612,7 @@ class Dodge{
   /* 설명 창 (공통 테마): 이동 · 대시 · 피할 것 · 먹을 것 */
   drawHelp(g){const t=this.hT,S=dgSpr(),L=54,C=140;helpBox(g,t);   /* 공통 설명 창 (네 게임 같은 위치 · 크기) · L = 왼쪽 그림 칸 · C = 오른쪽 글 가운데 */
     helpLever(g,L,86,t);K9(g,'레버로 이동',C,82,'#ffffff','center');
-    helpKey(g,L,116,'a',((t>>3)&3)===0);K9(g,'대시 (휙!)',C,108,'#ffffff','center');
+    helpKey(g,L,116,'abcd'[(t>>4)&3],((t>>3)&1)===0);K9(g,'아무 버튼 = 대시!',C,108,'#ffffff','center');   /* 네 버튼을 돌아가며 보여 줌: 어느 버튼이든 대시 */
     {const o={word:'숙제',w:DG_BAG.w,h:DG_BAG.h};dgDrawTask(g,o,L,128+((t>>3)&1));}K9(g,'할 일은 피해!',C,136,'#ff8a8a','center');
     {const b=CHI.bit0,so=dgImg('soju');if(b&&b.complete)g.drawImage(b,L-36,176);if(so)g.drawImage(so,L-20,168);g.drawImage(S.umb.r,L-8,176);if((t>>3)&1)R(g,L-24,172,2,2,'#ffffff');}
     K9(g,'반짝이는 건 먹기!',C+4,174,'#fff419','center');
@@ -864,8 +858,6 @@ class Dance{
   acc(){const c=this.cnt,n=c.perfect+c.great+c.cool+c.bad+c.miss||1;return(c.perfect+c.great*.8+c.cool*.5+c.bad*.2)/n;}
   rank(){const a=this.acc();return a>=.95?'S':a>=.85?'A':a>=.7?'B':a>=.5?'C':'D';}
   resultText(){const c=this.cnt;return`RANK ${this.rank()}  ·  PERFECT ${c.perfect}  GREAT ${c.great}  COOL ${c.cool}  BAD ${c.bad}  MISS ${c.miss}`;}
-  /* 이어하기: 에너지 60 으로 채우고 다음 마디부터 (2마디 카운트 후) · 마지막 마디에서 쓰러졌으면 마지막 마디를 다시 */
-  cont(){this.over=false;this.pl[0].score=this.SB.cut(CONT_CUT);this.en=60;this.stopShellBgm();this.begin(Math.max(0,Math.min(this.ti+1,this.P.turns-1)));}
   /* 시계 */
   now(){return this.snd?DN_SND.ac.currentTime:this.tick/60;}
   begin(turn){/* BGM 파일이 준비됐으면: 곡의 BPM·첫 박 위치로 박자를 맞추고, 마디 수는 곡 길이에 맞춤 */

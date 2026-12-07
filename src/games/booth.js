@@ -5,7 +5,8 @@
    │ · 내 게임은 내 기기에서 바로 돌아감 (인터넷 지연 없음) → 프레임별 입력 기록을 방장에게 보냄
    │ · 다른 사람 게임은 같은 시드 + 받은 입력 기록으로 그대로 재생 (BT.DELAY 프레임 늦게) → 관전 화면도 같음
    │ · 화면: 플레이어 = 왼쪽 내 게임 크게(플레이어 색 테두리) · 오른쪽 위 내 상태 · 오른쪽 아래 다른 3명 작게
-   │        관전(큰 화면 · 진행 제어) = 4명을 같은 크기로 나란히
+   │        관전(큰 화면 · 진행 제어) = 화면 가득 4명을 같은 크기로 나란히 + 아래에 실시간 순위 · 점수
+   │ · 게임 전 연습: 플레이어마다 자기 기기에서만 도는 연습 게임 (시드 · 기록 안 보냄 · 점수 안 들어감) → 방장 · 진행 제어가 시작하면 버림
    └───────────────────────────────────────────────────────── */
 /* 조절값: DELAY 다른 사람 게임 재생 지연(프레임) · SEND 입력 보내는 간격(프레임) · KEEP 한 번에 다시 보내는 최근 프레임 수(빠진 메시지 보충)
    GRACE 방장이 기다리는 여유(초, 제한 시간 뒤에도 안 끝난 기기) · STALL 기록이 빠진 채 이만큼(ms) 멈춰 있으면 다시 요청 · ASK 다시 요청 간격(ms) */
@@ -85,7 +86,7 @@ function btBlit(P,key,B,x,y,w,h){const N=Math.max(1,Math.ceil(w/BOOTH.W*CS)),W=B
   try{B.g.draw(x2);}catch(e){console.error(e);}
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,x,y,w,h);g.restore();}
 /* 화면 배치 (도트 480x270) · 플레이어: 내 게임 크게(BIG) + 내 상태(ME) + 다른 3명(SM) / 관전: 4명 나란히(SPEC) */
-const BT_BIG={x:7,y:7,w:200,h:257},BT_ME={x:220,y:7,w:254,h:56},BT_SM={x:220,y:72,w:82,gap:4,band:16},BT_SPEC={x:6,y:44,w:114,gap:4,band:18};
+const BT_BIG={x:7,y:7,w:200,h:257},BT_ME={x:220,y:7,w:254,h:56},BT_SM={x:220,y:72,w:82,gap:4,band:16},BT_SPEC={x:6,y:30,w:114,gap:4,band:18};
 /* WAITING 점: 1 → 2 → 3 → 2 → 1 … (늘었다 줄었다) */
 const btDots=f=>'.'.repeat([1,2,3,2][(f/18|0)%4]);
 /* 칸에 맞는 이름 (16도트 글씨 기준, 넘치면 끝을 줄임) */
@@ -100,10 +101,13 @@ function boothDraw(gx,S,pd,me,f){const P=pd;if(!S||!GAME)return;cdBanner(S);P.hi
   /* 시작 신호 뒤부터 진행 (설명창 중 · 카운트다운 중에는 멈춘 첫 화면) */
   const now=performance.now();if(!P.last)P.last=now;const dt=Math.min(100,now-P.last);P.last=now;
   if(!(GAME.intro>0)&&(S.ph==='play'||S.ph==='end')){P.acc+=dt;while(P.acc>=1000/60){P.acc-=1000/60;btTick(P,S,myIndex());}}else P.acc=0;
+  const prac=GAME.intro>0&&me>=0&&me===myIndex();   /* 연습 시간 (내 자리가 있는 플레이어만) */
+  if(prac){P.pacc=(P.pacc||0)+dt;while(P.pacc>=1000/60){P.pacc-=1000/60;btPracStep(P,me);}}else{P.pacc=0;if(P.prac)btPracEnd(P,me);}
   if(me<0){btSpecDraw(P,S,f);return;}
   /* 내 게임: 크게 + 플레이어 색 3도트 테두리 (안팎 검은 선) */
   {const b=BT_BIG,c=PCOL[me],B=P.E[me];R(b.x-5,b.y-5,b.w+10,b.h+10,'#061624');R(b.x-4,b.y-4,b.w+8,b.h+8,c);R(b.x-1,b.y-1,b.w+2,b.h+2,'#061624');
-    if(B)btBlit(P,'big',B,b.x,b.y,b.w,b.h);else R(b.x,b.y,b.w,b.h,'#000');}
+    if(prac&&P.prac){btBlit(P,'big',P.prac,b.x,b.y,b.w,b.h);R(b.x,b.y+b.h-20,b.w,20,'#061624');K((f>>5)&1?'연습 중':'점수 안 들어가요',b.x+b.w/2,b.y+b.h-18,'#fff419','center',8);}   /* 연습 게임 */
+    else if(B)btBlit(P,'big',B,b.x,b.y,b.w,b.h);else R(b.x,b.y,b.w,b.h,'#000');}
   /* 내 상태: 이름표 + YOU · 다 끝났으면 FINISH! WAITING... (게임 화면은 가리지 않음) */
   {const o=BT_ME,c=PCOL[me],s=GAME.slots[me]||{},st=btSt(S,me);R(o.x,o.y,o.w,o.h,'rgba(6,22,36,.85)');R(o.x,o.y,4,o.h,c);
     txt((me+1)+'P',o.x+12,o.y+6,c,'left',8);K(btName(s.name,o.w-110),o.x+40,o.y+6,'#fff','left',8);
@@ -114,27 +118,43 @@ function boothDraw(gx,S,pd,me,f){const P=pd;if(!S||!GAME)return;cdBanner(S);P.hi
   /* 다른 3명: 이름 띠 + 게임 + 점수 (끝난 사람은 점수 아래 FINISH · 화면은 그대로 보임) */
   [0,1,2,3].filter(i=>i!==me).forEach((i,k)=>{const c=BT_SM,x=c.x+k*(c.w+c.gap);btCard(P,S,i,'s'+k,x,c.y,c.w,c.band,f);});}
 /* 작은 칸 하나: 이름 띠 · 게임 · 점수 · 상태 */
-function btCard(P,S,i,key,x,y,w,band,f){const s=GAME.slots[i]||{},gh=Math.round(w*BOOTH.H/BOOTH.W),st=btSt(S,i);
+function btCard(P,S,i,key,x,y,w,band,f,bare){const s=GAME.slots[i]||{},gh=Math.round(w*BOOTH.H/BOOTH.W),st=btSt(S,i);
   R(x,y,w,band,MAP.ink);R(x,y+band-2,w,2,PCOL[i]);K(btName(s.name,w-6),x+w/2,y+(band-16)/2-1,PCOL[i],'center',8);
   const B=P.E[i];if(B)btBlit(P,key,B,x,y+band,w,gh);else R(x,y+band,w,gh,'#000');
+  if(bare)return;   /* 관전 칸은 순위 · 점수를 따로 그림 */
   txt(String(S.ps?(S.ps[i]|0).toLocaleString():0),x+w/2,y+band+gh+3,'#fff','center',8);
   if(st)K(st==='off'?'연결 끊김':'FINISH',x+w/2,y+band+gh+20,st==='off'?'#ff8a8a':'#fff419','center',8);}
-/* 관전: 게임 이름 + 4명 같은 크기 */
-function btSpecDraw(P,S,f){K(BT_INFO_T[GAME.gid]||'',GW/2,12,'#fff419','center',8);
-  for(let i=0;i<4;i++){const c=BT_SPEC,x=c.x+i*(c.w+c.gap);btCard(P,S,i,'v'+i,x,c.y,c.w,c.band,f);}}
+/* 연습 게임: 내 기기에서만 (입력 = 지금 누르는 버튼) · 끝나면 잠깐 뒤 새 판 */
+function btPracStep(P,me){let B=P.prac;const now=performance.now();
+  if(B&&BOOTH.done(B)){if(!B.doneAt)B.doneAt=now;if(now-B.doneAt>1800)B=null;else if(B.gid==='dodge')return;}
+  if(!B){const s=GAME.slots[me]||{};B=P.prac=BOOTH.make(GAME.gid,(Math.random()*1e9)|0,{own:true,ch:s.ch,hi:()=>0});if(GAME.gid==='dance'){BOOTH.stopSong();BOOTH.setGame(B.g);}}
+  BOOTH.step(B,BOOTH.mask(btHeld())|BOOTH.flags(B),BOOTH.clock(B));}
+/* 연습 끝 (본게임 시작): 연습 판을 버리고 003 곡 감시를 본게임으로 */
+function btPracEnd(P,me){P.prac=null;delete P.cv.big;if(GAME.gid==='dance'){BOOTH.stopSong();const E=P.E[me];BOOTH.setGame(E?E.g:null);}}
+/* 관전(큰 화면): 맨 위 게임 이름 (오른쪽 위는 진행 제어 · 메인 버튼) → 4명 나란히 (이름 띠 · 게임) → 실시간 순위 · 점수 → 맨 아래 게임 순서 · 남은 시간 */
+function btSpecDraw(P,S,f){const M=GAME.match,ps=S.ps||[0,0,0,0];
+  K(BT_INFO_T[GAME.gid]||'',8,6,'#fff419','left',8);
+  {const sec=Math.max(0,Math.ceil((S.tm||0)/60)),tm=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`,warn=S.ph==='play'&&sec<=10&&(f>>4)&1;
+    K((M?`게임 ${M.i+1} / ${M.n}  ·  `:'')+'남은 시간 '+tm,GW/2,250,warn?'#ff8a8a':'#ffffff','center',8);}
+  for(let i=0;i<4;i++){const c=BT_SPEC,x=c.x+i*(c.w+c.gap),gh=Math.round(c.w*BOOTH.H/BOOTH.W),y=c.y+c.band+gh+4,rk=1+ps.filter(v=>v>(ps[i]|0)).length,st=btSt(S,i);
+    btCard(P,S,i,'v'+i,x,c.y,c.w,c.band,f,true);
+    R(x,y,c.w,36,MAP.ink);R(x,y,c.w,2,PCOL[i]);
+    txt(rk+'위',x+5,y+3,rk===1&&ps[i]>0?'#fff419':'#ffffff','left',16,true);
+    txt((ps[i]|0).toLocaleString(),x+c.w-5,y+12,'#ffffff','right',8);
+    if(st)K(st==='off'?'연결 끊김':'FINISH',x+c.w/2,y+42,st==='off'?'#ff8a8a':'#fff419','center',8);}}
 /* 게임마다 설명 (설명창: 조작 · 기믹 · 승리조건) — 부스 게임 설명창과 같은 내용 */
 const BT_INFO={
-  dodge:{title:'할 일 피하기',ctrl:['<b>◀ ▶</b> 이동 · <b>Z X C V</b> 아무 버튼 대시','떨어지는 할 일을 피하고 <b>반짝이는 건 먹기</b>'],gimmick:'업무 폭탄 경보 · 휴가 파라솔 · 시간이 갈수록 빨라짐',
-    win:'60초 동안 점수 1위! (목숨이 다 닳으면 그 자리에서 끝)',hint:'<span class="kk">◀</span><span class="kk">▶</span> 이동 · <span class="kk">Z</span><span class="kk">X</span><span class="kk">C</span><span class="kk">V</span> 대시'},
-  whack:{title:'스트레스 뿅망치',ctrl:['<b>Z</b> 위 · <b>X</b> 오른쪽 · <b>C</b> 왼쪽 · <b>V</b> 아래','가운데는 <b>Z + X</b> 같이!'],gimmick:'<b>가짜 양파</b>는 때리지 마! · 대왕 쿵야는 연타',
+  dodge:{title:'할 일 피하기',ctrl:['<b>◀ ▶</b> 이동 · <b>아무 버튼 = 대시</b>','떨어지는 할 일을 피하고 <b>반짝이는 건 먹기</b>'],gimmick:'업무 폭탄 경보 · 휴가 파라솔 · 시간이 갈수록 빨라짐',caution:['목숨이 다 닳으면 그 자리에서 끝 (그때 점수로 순위)'],
+    win:'60초 동안 점수 1위! (목숨이 다 닳으면 그 자리에서 끝)',hint:'<span class="kk">◀</span><span class="kk">▶</span> 이동 · 아무 버튼 = 대시'},
+  whack:{title:'스트레스 뿅망치',ctrl:['<b>Z</b> 위 · <b>X</b> 오른쪽 · <b>C</b> 왼쪽 · <b>V</b> 아래','가운데는 <b>Z + X</b> 같이!'],gimmick:'<b>가짜 양파</b>는 때리지 마! · 대왕 쿵야는 연타',caution:['방향 버튼 4개 + 가운데(Z+X) — 냄비 위치를 먼저 익혀 두세요'],
     win:'60초 동안 점수 1위!',hint:'<span class="kk">Z</span> 위 <span class="kk">X</span> 오른쪽 <span class="kk">C</span> 왼쪽 <span class="kk">V</span> 아래 · 가운데 Z+X'},
-  dance:{title:'쿵야 온 더 스테이지',ctrl:['<b>Z X C V</b> 커맨드를 <b>왼쪽부터 순서대로</b>','게이지가 차기 전에 입력!'],gimmick:'틀리면 처음부터 · <b>하트 게이지</b>가 닳으면 끝',
+  dance:{title:'쿵야 온 더 스테이지',ctrl:['<b>Z X C V</b> 커맨드를 <b>왼쪽부터 순서대로</b>','게이지가 차기 전에 입력!'],gimmick:'틀리면 처음부터 · <b>하트 게이지</b>가 닳으면 끝',caution:['하트가 다 닳으면 그 자리에서 끝 (그때 점수로 순위)'],
     win:'곡이 끝날 때 점수 1위!',hint:'<span class="kk">Z</span><span class="kk">X</span><span class="kk">C</span><span class="kk">V</span> 커맨드를 순서대로'},
-  grow:{title:'기묘한 양파실험',ctrl:['<b>Z X</b> 번갈아 마구 연타!','귀가 자라면 높이 올라가요'],gimmick:'<b>나쁜말 모드</b>엔 더 빨리!',
+  grow:{title:'기묘한 양파실험',ctrl:['<b>Z X</b> 번갈아 마구 연타!','귀가 자라면 높이 올라가요'],gimmick:'<b>나쁜말 모드</b>엔 더 빨리!',caution:['한 버튼만 누르지 말고 <b>Z X 번갈아</b>!'],
     win:'30초 동안 귀를 가장 높이 키운 사람 1위!',hint:'<span class="kk">Z</span><span class="kk">X</span> 번갈아 연타'}};
 const BT_INFO_T={};for(const k in BT_INFO)BT_INFO_T[k]=BT_INFO[k].title;
 ['dodge','whack','dance','grow'].forEach((id,n)=>{const I=BT_INFO[id];
-  regGame({id,title:I.title,icon:'①②③④'[n],booth:true,ctrl:I.ctrl,gimmick:I.gimmick,win:I.win,desc:I.win,
+  regGame({id,title:I.title,icon:'①②③④'[n],booth:true,ctrl:I.ctrl,gimmick:I.gimmick,caution:I.caution,win:I.win,desc:I.win,
     controls:{dir:'hold',a:true,label:'부스 버튼',hint:I.hint},   /* 터치 기기: 십자 패드 + A 버튼 (입력은 btHeld 가 직접 읽음) */
     bgm:id!=='dance',   /* 003 은 게임 곡 */
     newSim:(s,c)=>new BoothSim(id,s,c),newView:btView,
