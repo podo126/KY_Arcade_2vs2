@@ -17,7 +17,7 @@ function batMake(gid,seed,o){const B={gid,rng:batRng(seed),f:0,started:false,own
   const api={hi:o.hi||(()=>0),bgmRate:()=>{},sfx:B.own?n=>SFX.play(n):()=>{},mouse:null};
   const G=B.g=seeded(B,()=>new BAT_CLS[gid](api,false,{ch:o.ch||'yk'}));
   if(gid==='dance'){if(!B.own)G.snd=false;B.now0=Dance.prototype.now.bind(G);G.drawHelp=()=>{};}   /* 003: 시작 전에는 무대만 (설명창 없음) */
-  else{G.state='play';if(gid==='dodge')G.ban={t:0,txt:''};}   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
+  else{G.state='play';if(gid==='dodge')G.ban={t:0,txt:''};if(gid==='grow')G.earFx=true;}   /* 004: 귀를 타고 오르는 하얀 빛 (무대용만) */   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
   return B;}
 /* 003 시간: 내 게임은 곡 시계(0.1ms 단위로 맞춤), AI 는 프레임 시계 → 기록해서 다른 기기도 같은 값으로 재생 */
 function batClock(B){if(B.gid!=='dance')return 0;return Math.round(B.now0()*1e4);}

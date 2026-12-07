@@ -17,13 +17,13 @@
     <img id="logoImg" alt="KY Restaurant" style="position:absolute;left:50%;top:14px;width:264px;height:144px;margin-left:-132px;image-rendering:pixelated">
     <h1 class="title ol">미니게임 배틀</h1>
     <div class="menu">
-      <div class="field fr"><label>ID</label><input id="nameIn" maxlength="10" placeholder="크리에이터 명" autofocus></div>
-      <div class="field fr"><label>PW</label><input id="passIn" type="password" maxlength="12" placeholder="YCC1211" autocomplete="off" autocapitalize="characters"></div>
+      <div class="field fr btn" data-act="kb:nameIn"><label>ID</label><input id="nameIn" maxlength="10" placeholder="크리에이터 명" autofocus></div>
+      <div class="field fr btn" data-act="kb:passIn"><label>PW</label><input id="passIn" type="password" maxlength="12" placeholder="YCC1211" autocomplete="off" autocapitalize="characters"></div>
       <div class="btn fr-item" data-act="enter">입장하기</div>
       <div class="btn fr-item" data-act="watch">관전하기 (큰 화면용)</div>
       <div class="btn fr-item" data-act="settings">설정</div>
     </div>
-    <div class="hint"><span class="kk">↑</span><span class="kk">↓</span> 선택 · <span class="kk">Enter</span> 결정 · 패드·터치 가능</div>
+    <div class="hint"><span class="kk">↑</span><span class="kk">↓</span> 선택 · <span class="kk">Enter</span> 결정 · 패드: 칸에서 노랑 버튼 → 글자판</div>
   </section>
   <!-- 캐릭터 선택 (입장 직후 · 다른 사람이 고른 캐릭터는 선택 불가) -->
   <section class="scr" id="scr-char">
@@ -61,6 +61,7 @@
       <div id="resPs"></div>
       <div class="small" id="resNote" style="margin:10px 0 4px"></div>
       <div class="row" style="margin-top:10px"><div class="btn fr-item" data-act="home">메인으로</div></div>
+      <div id="resFx" hidden></div>
     </div>
   </section>
   <!-- 설정 (오락실 파일과 같은 구성) -->
@@ -74,6 +75,11 @@
     </div>
     <div class="hint"><span class="kk">↑</span><span class="kk">↓</span> 선택 · <span class="kk">Enter</span> 결정 · <span class="kk">Esc</span> 닫기</div>
   </section>
+  <!-- 오른쪽 위 메인으로 (방에서 나가기) · 관전 화면의 진행 제어 · 패드용 글자판 -->
+  <div id="homeBtn" class="btn fr-item tb" data-act="home2" hidden>메인으로</div>
+  <div id="ctl" hidden><span class="ctl-cap ol2">진행 제어</span><span id="ctlBtns" style="display:flex;gap:8px"></span></div>
+  <div id="osk" hidden><div class="osk-in fr"><div id="oskT" class="ol2"></div><div id="oskV"></div><div id="oskG"></div>
+    <div class="osk-h">레버로 고르기 · 노랑(Z) 입력 · 초록(X) 지우기 · START 또는 OK 완료</div></div></div>
   <div id="toast" class="fr-dark"></div>
 </div>
 <div id="rot" class="ol">📱 휴대폰을 가로로 돌려 주세요</div>

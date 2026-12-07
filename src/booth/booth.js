@@ -595,7 +595,7 @@ class Dodge{
     if(p.dead){if(--p.dead===0&&!this.demo){this.over=true;this.J.end();}return;}
     if(p.inv>0)p.inv--;if(p.dcd>0)p.dcd--;if(p.hop>0)p.hop--;if(p.umb>0)p.umb--;
     const dir=(I.h.right?1:0)-(I.h.left?1:0);if(dir)p.face=dir;
-    if(I.p.a&&!p.dash){p.dash=9;p.dcd=0;p.hop=4;this.api.sfx('jump');this.fx.push({t:0,x:p.x,y:DG_FLOOR-4,dust:p.face});
+    if((I.p.a||I.p.b||I.p.c||I.p.d)&&!p.dash){p.dash=9;p.dcd=0;p.hop=4;this.api.sfx('jump');this.fx.push({t:0,x:p.x,y:DG_FLOOR-4,dust:p.face});
       /* 대시 입력: 뒤로 튀는 흙먼지 불똥 + 발밑 고리 + 화면이 진행 방향으로 살짝 밀림 */
       this.J.spark(p.x-p.face*8,DG_FLOOR-3,['#ffffff','#e8f8f0','#bfeaff'],7,{a0:p.face>0?Math.PI:0,spread:1.3,v:2.4,up:.8,g:.1});this.J.ring(p.x,DG_FLOOR-6,'#ffffff',10,8,9);this.J.kick(p.face*1.5,0);}
     if(dir&&dir!==p.ld&&!p.dash&&Math.abs(p.vx)>1.2)this.J.spark(p.x-dir*6,DG_FLOOR-2,['#ffffff','#d8f0f8'],3,{a0:dir>0?Math.PI:0,spread:.8,v:1.4,up:.5,g:.08});p.ld=dir;   /* 방향 전환: 발밑 먼지 */
@@ -1571,6 +1571,18 @@ class Sprout{
   /* 귀: 원본 양파쿵야 잎(위 9줄 = 잎끝, 8번째 줄 = 잎 몸통)을 그대로 늘림. tipY = 잎끝 위치, bottom = 어디까지 줄기를 그릴지 */
   drawEarsAt(g,x0,tipY,bottom,dark){const im=dark?this.darkLeaf():CHI.ykL;if(!im||!im.width)return;const y=Math.round(tipY);
     g.drawImage(im,0,0,51,9,x0,y,51,9);if(bottom>y+9)g.drawImage(im,0,8,51,1,x0,y+9,51,Math.round(bottom-y-9));}
+  /* 귀 상승 이펙트: 연타할수록(최근 1초 연타 수) 진하게 · 귀 줄기마다 투명한 하얀 줄이 아래에서 위로 흐르고, 귀 끝에서 작은 빛이 떠오름
+     줄기 위치는 잎 그림의 몸통 줄(8번째 줄)에서 한 번만 읽음 */
+  earCols(){if(this.ec)return this.ec;const im=CHI.ykL;if(!im||!im.complete||!im.width)return null;const c=mkCanvas(51,1),x=c.getContext('2d');x.drawImage(im,0,8,51,1,0,0,51,1);
+    const D=x.getImageData(0,0,51,1).data,R2=[];let st=-1;for(let i=0;i<=51;i++){const on=i<51&&D[i*4+3]>0;if(on&&st<0)st=i;if(!on&&st>=0){R2.push([st,i]);st=-1;}}return this.ec=R2;}
+  drawEarFx(g,x0,tipY,bottom,t){const n=this.presses?this.presses.length:0;if(n<2)return;const C=this.earCols();if(!C)return;
+    const k=Math.min(1,n/(this.P.fever||14)),span=Math.max(12,bottom-tipY);g.save();
+    C.forEach(([a,b],s)=>{const w=b-a;if(w<2)return;
+      for(let j=0;j<4;j++){const L=6+((j*5+s*3)%6),p=(t*(2+k*2)+j*span/4+s*11)%span,y=Math.round(bottom-p),x=x0+a+1+((j*3+s*2)%Math.max(1,w-2)),y0=Math.max(tipY,y-L);
+        if(y<=tipY)continue;g.globalAlpha=(.22+.38*k)*Math.min(1,(y-tipY)/10);R(g,x,y0,1,y-y0,'#ffffff');}
+      g.globalAlpha=.12+.18*k;R(g,x0+a+1,Math.round(tipY)+4,1,Math.round(bottom-tipY-4),'#ffffff');});   /* 줄기 가장자리 은은한 빛 */
+    for(let j=0;j<3;j++){const q=(t*1.5+j*14)%40,x=x0+25+Math.round(Math.sin((t+j*40)*.07)*14),y=Math.round(tipY-2-q);g.globalAlpha=(.5+.4*k)*(1-q/40);R(g,x,y,2,2,'#ffffff');}
+    g.restore();}
   draw(g){const t=this.tick,bad=this.mode==='bad'&&this.state==='play',st=this.stage(),[ox,oy]=this.J.off(),x0=SP_CX-25;
     const top=SP_OB-65-this.hop,ext=this.shown*SP_PXCM,tipB=top+SP_EARIN-ext-9;   /* 아래 화면 기준 귀 끝 */
     /* ── 화면 전체 ── */
@@ -1579,6 +1591,7 @@ class Sprout{
     for(const o of this.pass)this.drawPass(g,o);if(this.J.fever&&(t&8)){g.globalAlpha=.2;R(g,0,0,224,SP_GROUND,'#ff5ad0');g.globalAlpha=1;}
     const im=bad?this.darkOnion():spBald(),sx=bad?((t>>3)&1?1:0):0;
     if(im){this.drawEarsAt(g,x0+sx,Math.max(SP_TIPMIN,tipB),top+SP_EARIN,bad);g.drawImage(im,x0+sx,top);}   /* 귀 끝이 위쪽에 닿으면 거기 머물고 배경이 흐름 */
+    if(this.earFx&&!bad&&this.state==='play')this.drawEarFx(g,x0+sx,Math.max(SP_TIPMIN,tipB),top+8,t);   /* 무대용: 귀를 타고 오르는 하얀 빛 (earFx 를 켠 경우만) */
     if(bad){for(let k=0;k<5;k++)R(g,SP_CX-14+k*7,top+20+((t>>2)+k)%3,1,8,'#5a6aff');R(g,SP_CX+20,top+22,3,5,'#7fe0ff');R(g,SP_CX+21,top+27,2,2,'#7fe0ff');}
     g.drawImage(spArt().pot,SP_CX-36,SP_GROUND-35);   /* 테라코타 화분 */
     if(this.jk>0){const u=Math.min(1,this.jk/14),x=Math.round(250-(250-188)*u);drawCh(g,'jm','L',x,SP_GROUND+((t>>3)&1),1,0,{});}
@@ -1664,7 +1677,7 @@ function batMake(gid,seed,o){const B={gid,rng:batRng(seed),f:0,started:false,own
   const api={hi:o.hi||(()=>0),bgmRate:()=>{},sfx:B.own?n=>SFX.play(n):()=>{},mouse:null};
   const G=B.g=seeded(B,()=>new BAT_CLS[gid](api,false,{ch:o.ch||'yk'}));
   if(gid==='dance'){if(!B.own)G.snd=false;B.now0=Dance.prototype.now.bind(G);G.drawHelp=()=>{};}   /* 003: 시작 전에는 무대만 (설명창 없음) */
-  else{G.state='play';if(gid==='dodge')G.ban={t:0,txt:''};}   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
+  else{G.state='play';if(gid==='dodge')G.ban={t:0,txt:''};if(gid==='grow')G.earFx=true;}   /* 004: 귀를 타고 오르는 하얀 빛 (무대용만) */   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
   return B;}
 /* 003 시간: 내 게임은 곡 시계(0.1ms 단위로 맞춤), AI 는 프레임 시계 → 기록해서 다른 기기도 같은 값으로 재생 */
 function batClock(B){if(B.gid!=='dance')return 0;return Math.round(B.now0()*1e4);}

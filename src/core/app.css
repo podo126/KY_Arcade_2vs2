@@ -281,3 +281,44 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 /* ===== 글자 비율 정리 ===== */
 .pslot .pcn{font-size:32px}   /* 대기방 캐릭터 이름 · 상태 문구: 칸 크기에 맞춰 32px */
 .rrow .nm{width:210px}   /* 최종 결과 이름 칸 (긴 이름은 16px 로 줄어듦) */
+/* ===== 무대용 v1.4 ===== */
+/* 개인 점수표는 왼쪽, 게임 화면은 오른쪽 */
+#board{left:12px}
+#gc,#intro,#gres,#gCd{left:308px}
+#gHint{left:308px}
+/* 오른쪽 위 메인으로 버튼 (캐릭터 선택 · 대기방 · 게임) */
+.btn.tb{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:120px;height:40px;padding:0 16px;font-size:16px;line-height:1;box-sizing:border-box;white-space:nowrap}
+#homeBtn{position:absolute;right:16px;top:14px;z-index:58}
+#homeBtn[hidden],#ctl[hidden],#osk[hidden],#resFx[hidden]{display:none}
+body.hashome #netst{right:170px}
+/* 관전(진행 제어) 버튼 줄 */
+#ctl{position:absolute;z-index:58;display:flex;gap:8px;align-items:center}
+#ctl .ctl-cap{font-size:16px;color:var(--yellow);margin-right:4px;white-space:nowrap}
+body[data-scr=lobby] #ctl,body[data-scr=char] #ctl{left:16px;top:14px}
+body[data-scr=game] #ctl{left:308px;top:32px}
+body[data-scr=result] #ctl{left:16px;bottom:10px}
+/* 패드용 글자판 (메인 화면 ID · PW) */
+#osk{position:absolute;inset:0;z-index:70;background:rgba(0,16,32,.7);display:flex;align-items:center;justify-content:center}
+.osk-in{width:720px;padding:20px 28px;text-align:center}
+#oskT{font-size:32px;color:var(--yellow);margin-bottom:8px}
+#oskV{font:32px var(--pf);color:#fff;min-height:48px;line-height:48px;background:rgba(4,26,44,.6);border:2px solid var(--yellow);margin-bottom:12px;letter-spacing:2px}
+#oskG{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+#oskG b{font:32px var(--pf);color:#fff;background:rgba(255,255,255,.1);height:48px;line-height:48px;cursor:pointer;clip-path:var(--cut)}
+#oskG b.on{background:var(--yellow);color:var(--ink)}
+.osk-h{margin-top:12px;font-size:16px;color:var(--dim)}
+/* 게임별 결과창: 누적 점수 · 확인 버튼 안내 */
+#gresBox .pt{min-width:210px}#gresBox .pt small{margin-right:6px}
+#gresNext{color:#fff}
+#gres .intro-f.wait #gresNext{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+/* 최종 결과: 누적 점수 → 두구두구 → 짜잔! (순위 · 아이디 공개) */
+#resBox.fin{display:block;position:relative}
+#resBox.fin .rrow{position:absolute;left:0;right:0;top:0;transition:transform .8s cubic-bezier(.2,.8,.3,1.1),background .3s}
+#resBox.fin .rk{width:56px}
+#resBox.fin .nm.hid{color:var(--dim)!important}
+#resBox.fin .pt{min-width:170px;text-align:right}
+#resFx{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;z-index:5;pointer-events:none}
+#resFx.roll{animation:roll .12s steps(2) infinite}
+#resFx.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes roll{0%{transform:translate(-3px,-50%)}50%{transform:translate(3px,calc(-50% - 2px))}}
+@keyframes pop{0%{transform:translateY(-50%) scale(.3)}100%{transform:translateY(-50%) scale(1)}}
