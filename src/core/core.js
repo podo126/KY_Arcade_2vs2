@@ -1,7 +1,7 @@
 /* ┌─────────────────────────────────────────────────────────
    │ 미니게임 배틀 공통 틀 (core)
    │ 메인(닉네임 · 비밀번호) → 캐릭터 선택(중복 불가) → 대기방(개인전 4칸: 닉네임 · 캐릭터 · READY/START)
-   │ → 게임마다 [설명창 → 3초 카운트다운 → 플레이 → 결과 점수창] 3종 연속 + 개인 점수표 → 최종 결과 → 대기방 · 설정
+   │ → 게임마다 [설명창 → 3초 카운트다운 → 플레이 → 결과 점수창] 등록된 게임 순서대로 연속(지금은 부스 게임 4종) + 개인 점수표 → 최종 결과 → 대기방 · 설정
    │ 게임은 games/*.js 가 regGame({...}) 로 등록합니다 (규칙은 games/README 참고).
    └───────────────────────────────────────────────────────── */
 /* GAMES · regGame 은 core/registry.js (게임 파일보다 먼저 로드) */
@@ -147,12 +147,11 @@ const AU=(()=>{let ac=null,master=null,bgmG=null,bgmS=null,want=false;const BUF=
     gg.gain.setValueAtTime(v,t);gg.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d);}
   function noise(d,v=.15,hp=800){if(!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
     const s=ac.createBufferSource(),f=ac.createBiquadFilter(),gg=ac.createGain();f.type='highpass';f.frequency.value=hp;gg.gain.value=v;s.buffer=b;s.connect(f);f.connect(gg);gg.connect(master);s.start();}
-  function sample(k,v=.6){if(!ac||!BUF[k])return;const s=ac.createBufferSource(),gg=ac.createGain();gg.gain.value=v;s.buffer=BUF[k];s.connect(gg);gg.connect(master);s.start();}
   let waka=0;
   /* 게임에서 쓰는 소리 이름: 필요하면 여기에 추가 */
   const S={pickup(){waka^=1;tone(waka?520:390,.07,'square',.035);},power(){tone(300,.4,'square',.05,900);},combo(){[600,800,1000,1300].forEach((f,i)=>setTimeout(()=>tone(f,.08),i*50));},
-    ouch(){sample('death',.7);},move(){tone(700,.04,'square',.03);},ok(){tone(880,.08);setTimeout(()=>tone(1320,.1),70);},start(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.12),i*110));},
-    beep(){tone(660,.12);},go(){tone(990,.3);},end(){[784,659,523,392].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle',.08),i*140));},jump(){sample('pjump',.3);},
+    move(){tone(700,.04,'square',.03);},ok(){tone(880,.08);setTimeout(()=>tone(1320,.1),70);},start(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.12),i*110));},
+    beep(){tone(660,.12);},go(){tone(990,.3);},end(){[784,659,523,392].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle',.08),i*140));},
     hit(){noise(.06,.18,1200);tone(180,.06,'square',.06,90);},big(){noise(.25,.3,300);tone(120,.25,'sawtooth',.1,40);},tap(){tone(1100,.03,'square',.025);},win(){[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.14),i*90));}};
   return{init,bgm,sfx:n=>{if(S[n])S[n]();},vol(){if(master)master.gain.value=CFG.sound?.5:0;}};})();
 /* ---------- 입력: 방향(누르고 있는 마지막 방향) + A 버튼(누를 때마다) ---------- */
@@ -286,7 +285,7 @@ function closeSettings(){show('main');}   /* 설정은 메인에서만 */
 function openSettings(keep){$('setFlt').textContent='화면 필터: '+(CFG.filter?'켬':'끔');$('setSnd').textContent='사운드: '+(CFG.sound?'켬':'끔');if(!keep)show('settings');}
 /* ---------- 대기방 (개인전) · 1P~4P 네 칸 · 칸마다 위에서부터 닉네임 / 캐릭터 / READY
    · 캐릭터는 입장 직후 캐릭터 선택창에서 각자 고름 (다른 사람이 고른 캐릭터는 선택 불가 · 방장이 확정)
-   · 사람 모두 READY + 방장 START → 게임 3종 연속 시작 (빈 자리는 AI, 남은 캐릭터 랜덤)
+   · 사람 모두 READY + 방장 START → 등록된 게임 연속 시작 (빈 자리는 AI, 남은 캐릭터 랜덤)
    · 온라인(방장이 관리) / 연습(LOBBY.local, 서버 없이 AI와) ---------- */
 /* ★ 테스트 기간 스위치 ★ TEST_AI = true  → 1명부터 READY 하면 시작 · 빈 자리는 AI가 채움 (테스트 2주 동안, 혼자서도 테스트 가능)
                          TEST_AI = false → 사람 4명이 모두 들어와 READY 해야 시작 · AI 없음 (실제 행사)
@@ -350,7 +349,7 @@ function hostReady(id){const s=LOBBY.slots.find(s=>s&&s.id===id);if(!s||!s.ch)re
 function lobbyTick(){if(screen!=='lobby'||!LOBBY||GAME||!amHost())return;const hum=LOBBY.slots.filter(s=>s&&!s.bot),all=hum.length>=needHumans()&&hum.every(s=>s.ready),now=performance.now();
   if(!all){const h=hum.find(s=>s.id===hostSid());if(h&&h.ready){h.ready=false;pushLobby();}return;}
   lobbyStart();}   /* 카운트다운은 게임 화면에서 3초 */
-/* 경기 = 미니게임 3판 연속 (GAMES 순서) → 3판이 모두 끝나면 최종 결과 (게임마다 순위 점수 1위 4 · 2위 3 · 3위 2 · 4위 1) */
+/* 경기 = 미니게임 연속 (GAMES 순서 · 지금 4판) → 모두 끝나면 최종 결과 (게임마다 순위 점수 1위 4 · 2위 3 · 3위 2 · 4위 1) */
 let MATCH=null;
 function lobbyStart(){if(!amHost())return;const used=new Set(LOBBY.slots.filter(s=>s&&s.ch).map(s=>s.ch));
   const slots=LOBBY.slots.map((s,i)=>{if(s)return{...s};const ch=randChar(used);used.add(ch);return{id:0,name:'AI '+(i+1),bot:true,ready:true,ch};});AU.sfx('start');
@@ -383,10 +382,12 @@ function onNet(o){switch(o.t){
   case 'F':if(o.from!==NET.hostId)break;if(GAME&&!GAME.host&&o.gid&&o.gid!==GAME.gid&&screen!=='result'){startView(o.gid,o.slots);toGame();}   /* 시작 알림을 놓쳤으면 여기서 따라감 */
     if(GAME&&!GAME.host){if(o.slots)GAME.slots=o.slots;if(GDEF.applyFull)GDEF.applyFull(GAME.pd,o.F);}
     else if(!GAME&&NET.role==='spectator'&&o.slots&&o.gid&&screen!=='result'){startView(o.gid,o.slots);if(GDEF.applyFull)GDEF.applyFull(GAME.pd,o.F);toGame();}break;
-  case 's':if(GAME&&!GAME.host&&o.g===GAME.gid){if(GAME.intro>0&&o.S&&o.S.f>0)endIntro();recvSnap(o);}break;   /* 다른 게임의 화면은 무시 · 'go' 를 놓쳤어도 화면이 움직이면 설명창 닫음 */
+  case 's':if(GAME&&!GAME.host&&o.g===GAME.gid){if(GAME.intro>0&&o.S&&o.S.f>0)endIntro();recvSnap(o);}
+    else if(!GAME&&NET.role==='spectator'&&o.g&&screen!=='result'){const n=performance.now();if(n-(onNet.askF||0)>3000){onNet.askF=n;NET.send({t:'gm',g:o.g,need:-1},NET.hostId);}}break;   /* 게임 중에 들어온 관전: 방장에게 전체 상태(F) 요청 */   /* 다른 게임의 화면은 무시 · 'go' 를 놓쳤어도 화면이 움직이면 설명창 닫음 */
   case 'go':if(GAME&&!GAME.host)endIntro();break;
   case 'gres':if(o.from===NET.hostId&&GAME&&!GAME.host&&o.G&&o.G.gid===GAME.gid)showGres(o.G);break;
   case 'in':if(GAME&&GAME.host){const i=GAME.slots.findIndex(s=>!s.bot&&s.id===o.from);if(i>=0)hostInput(i,o.e);}break;
+  case 'gm':if(GAME&&o.g===GAME.gid&&GDEF.onMsg)GDEF.onMsg(o,GAME.host?GAME.sim:null);break;   /* 게임이 직접 주고받는 메시지 (부스 게임: 입력 기록 · 점수) */
   case 'final':if(o.from===NET.hostId)showFinal(o.F);break;
   case 'tolobby':if(o.from===NET.hostId)toLobby();break;}}
 /* ---------- 게임 실행 ---------- */

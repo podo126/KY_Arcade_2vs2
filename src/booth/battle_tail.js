@@ -1,0 +1,47 @@
+/* ===== 시연용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
+   한 게임 인스턴스 = B {gid, g(부스 게임), rng(시드 난수), f(진행한 프레임 수), own(내 게임: 소리 · 곡)}
+   · 모든 기기에서 같은 시드 + 같은 프레임별 입력 → 같은 화면 (다른 사람 게임은 입력 기록을 받아 그대로 재생)
+   · 게임 안의 Math.random 은 update 동안만 시드 난수로 바꿔 끼움 (그리기의 반짝이 같은 장식은 그냥 난수) */
+const BAT_CLS={dodge:Dodge,whack:Whack,dance:Dance,grow:Sprout};
+/* 한 판 길이(초): 001 은 대전용 제한 시간 · 002 · 004 는 게임 안 제한 시간 · 003 은 곡 길이 */
+const BAT_SEC={dodge:60,whack:DV('whack','time'),grow:DV('grow','time'),dance:Math.ceil(DN_SONG.bars*4*60/DN_SONG.bpm)};
+function batRng(seed){let s=seed|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function seeded(B,fn){const r=Math.random;Math.random=B.rng;try{return fn();}finally{Math.random=r;}}
+/* 입력 한 프레임 = 9비트 (KEYS 순서: 위 아래 왼 오 a b c d start) + BAT_SONG(003 이 곡을 트는 중: 시간이 튀어도 보정 안 함) */
+const BAT_SONG=512;
+function batMask(h){let m=0;for(let i=0;i<KEYS.length;i++)if(h&&h[KEYS[i]])m|=1<<i;return m;}
+function batHeld(m){const h={};for(let i=0;i<KEYS.length;i++)if(m>>i&1)h[KEYS[i]]=1;return h;}
+/* 게임 만들기: o = {own 내 게임(소리 · 003 곡), ch 캐릭터, hi() HUD 의 HI 값} → 설명창 · READY 없이 바로 시작 전 화면 */
+function batMake(gid,seed,o){const B={gid,rng:batRng(seed),f:0,started:false,own:!!o.own,I:mkIn()};
+  if(gid==='dance')try{DN_SND.init();}catch(e){}   /* 소리 장치는 시드 밖에서 먼저 (처음 한 번 쓰는 난수가 기기마다 달라지지 않게) */
+  const api={hi:o.hi||(()=>0),bgmRate:()=>{},sfx:B.own?n=>SFX.play(n):()=>{},mouse:null};
+  const G=B.g=seeded(B,()=>new BAT_CLS[gid](api,false,{ch:o.ch||'yk'}));
+  if(gid==='dance'){if(!B.own)G.snd=false;B.now0=Dance.prototype.now.bind(G);G.drawHelp=()=>{};}   /* 003: 시작 전에는 무대만 (설명창 없음) */
+  else{G.state='play';if(gid==='dodge')G.ban={t:0,txt:''};}   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */
+  return B;}
+/* 003 시간: 내 게임은 곡 시계(0.1ms 단위로 맞춤), AI 는 프레임 시계 → 기록해서 다른 기기도 같은 값으로 재생 */
+function batClock(B){if(B.gid!=='dance')return 0;return Math.round(B.now0()*1e4);}
+/* 한 프레임 진행: m = 입력, t = 003 시간(batClock 값) */
+function batStep(B,m,t){const G=B.g;feed(B.I,batHeld(m));
+  if(B.gid==='dance'){const tt=t/1e4;G.now=()=>tt;if(m&BAT_SONG)G.lastN=null;}   /* 곡을 트는 003 은 멈춤 보정을 안 함 → 재생하는 쪽도 똑같이 */
+  seeded(B,()=>{if(!B.started){B.started=true;batStart(B);}G.update([B.I]);});B.f++;}
+function batStart(B){const G=B.g;
+  if(B.gid==='dance'){G.spb=60/DN_SONG.bpm;G.P.turns=Math.max(4,DN_SONG.bars-DN.COUNT_M-DN.END_M);if(!B.own)G.useSong=false;G.begin(0);G.api.sfx('start');}   /* 모두 곡과 같은 빠르기 · 길이 */
+  else G.api.sfx('start');}
+/* 끝났는지: 목숨이 다 닳음 · 클리어 · 제한 시간 끝 (001 은 대전 제한 시간 BAT_SEC) */
+function batDone(B){const G=B.g;return!!(G.over||G.cleared||G.state==='end'||G.state==='fail'||(B.gid==='dodge'&&B.f>=BAT_SEC.dodge*60));}
+function batScore(B){return B.g.score()|0;}
+/* 결과 점수창 한 줄 */
+function batLine(B){const G=B.g;try{
+  if(B.gid==='dodge')return 'LV '+(G.lv+1)+(G.over?' · 아웃':'');
+  if(B.gid==='whack')return G.hits+'마리'+(G.bossWin?' · 대왕 격파':'');
+  if(B.gid==='dance')return 'RANK '+G.rank()+' · PERFECT '+G.cnt.perfect;
+  if(B.gid==='grow')return '높이 '+spM(G.alt());}catch(e){}return '';}
+/* AI 입력 (방장 기기에서만): 부스 데모용 자동 플레이 그대로 · 시드 난수 밖에서 부름 */
+function batBot(B){try{return batMask(B.g.bot());}catch(e){return 0;}}
+/* 내 게임 입력에 붙이는 표시 */
+function batFlags(B){return B.gid==='dance'&&B.g.useSong===true?BAT_SONG:0;}
+return{W:224,H:288,SEC:BAT_SEC,KEYS,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
+  sfxInit:()=>SFX.init(),setGame:x=>{game=x;},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
+  /* 관전 화면(큰 화면)용 003 곡: 시작 신호에 맞춰 처음부터 (곡이 아직 준비 안 됐으면 false) */
+  watchSong(){try{if(!DN_SND.init())return false;DN_SND.loadSong();if(!DN_SND.songReady()||!AU.on)return false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(DN_SND.ac.currentTime+.12,DN_SND.song.offset,null);return true;}catch(e){return false;}}};
