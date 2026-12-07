@@ -390,10 +390,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 const GAMES=[];function regGame(d){GAMES.push(d);}
 /* ┌─────────────────────────────────────────────────────────
    │ 자동 생성 파일 — 직접 고치지 말고 부스 버전을 고친 뒤 src/booth/make_booth.py 를 다시 실행
-   │ 부스 버전(KY_Arcade)의 공용 코드 + 게임 4종을 BOOTH 하나로 감쌈 (이름이 시연용 코어와 섞이지 않음)
+   │ 부스 버전(KY_Arcade)의 공용 코드 + 게임 4종을 BOOTH 하나로 감쌈 (이름이 무대용 코어와 섞이지 않음)
    └───────────────────────────────────────────────────────── */
 const BOOTH=(function(){
-/* 부스 셸에만 있던 것 대신: 소리 켬/끔은 시연용 설정(CFG.sound) · 볼륨 100% · 셸 BGM 은 시연용 셸이 관리 */
+/* 부스 셸에만 있던 것 대신: 소리 켬/끔은 무대용 설정(CFG.sound) · 볼륨 100% · 셸 BGM 은 무대용 셸이 관리 */
 const VOL={bgm:1,sfx:1};
 const AU={get on(){return typeof CFG==='undefined'||!!CFG.sound;},bgm(){}};
 let game=null;   /* 003 곡 감시(DN_SND): 지금 내 화면에서 도는 003 게임 — 다른 게임이면 곡을 멈춤 */
@@ -2035,7 +2035,7 @@ const SFX=(()=>{let ac=null,sfxG=null;const on=true;
     power:()=>[659,784,988,1319].forEach((f,i)=>tone(f,f,.06,'square',.1,i*.05)),alarm:()=>{for(let i=0;i<3;i++)tone(880,440,.2,'square',.1,i*.25);},pew:()=>tone(1600,800,.04,'square',.03),
     beep:()=>{tone(1760,1760,.06,'square',.1);tone(1760,1760,.06,'square',.1,.1);},};
   return{init,play(n){if(!AU.on||!ac)return;if(S[n])S[n]();}};})();
-/* ===== 시연용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
+/* ===== 무대용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
    한 게임 인스턴스 = B {gid, g(부스 게임), rng(시드 난수), f(진행한 프레임 수), own(내 게임: 소리 · 곡)}
    · 모든 기기에서 같은 시드 + 같은 프레임별 입력 → 같은 화면 (다른 사람 게임은 입력 기록을 받아 그대로 재생)
    · 게임 안의 Math.random 은 update 동안만 시드 난수로 바꿔 끼움 (그리기의 반짝이 같은 장식은 그냥 난수) */
@@ -2208,7 +2208,7 @@ const BT_INFO={
     newSim:(s,c)=>new BoothSim(id,s,c),newView:btView,
     applyDelta(P,S){if(S&&S.B)S.B.forEach((o,i)=>{if(i!==myIndex())btMerge(P,i,o);});},   /* 내 기록은 내 것이 원본 */
     full:true,applyFull(P,F){if(F&&F.B)F.B.forEach((o,i)=>{if(i!==myIndex())btMerge(P,i,o);});},
-    prep:()=>null,   /* 시연용 코어의 입력 전송은 쓰지 않음 */
+    prep:()=>null,   /* 무대용 코어의 입력 전송은 쓰지 않음 */
     /* 'gm' 메시지: 방장 = 플레이어 기록 받기 · 전체 기록 다시 요청(need -1) 받으면 F 로 다시 보냄 / 플레이어 = 방장이 빠진 부분(need 프레임부터)을 요청하면 다시 보냄 */
     onMsg(o,sim){if(sim){if(o.need!=null){const now=performance.now();if(now-(sim.fullAt||0)>2000){sim.fullAt=now;sendFull();}return;}
         const i=o.i|0,s=sim.slots[i];if(!s||s.bot||s.id!==o.from)return;sim.rep(i,o);return;}
@@ -2494,7 +2494,7 @@ function badName(s){s=String(s||'').toLowerCase();const a=s.replace(/[^a-z가-�
   return BAD_WORDS.some(w=>a.includes(w)||(/^[a-z]+$/.test(w)&&b.includes(w)));}
 function needName(){const n=$('nameIn').value.trim().slice(0,10);if(!n){toast('ID(크리에이터 명)를 입력해 주세요');$('nameIn').focus();return false;}
   if(badName(n)){toast('사용할 수 없는 단어가 들어 있어요. 다른 ID를 입력해 주세요',3000);$('nameIn').value='';$('nameIn').focus();return false;}CFG.name=n;LS.set('name',n);return true;}
-/* 크리에이터 무대 시연용: 고정 비밀번호 = 고정 방. 비밀번호가 맞으면 방 코드 없이 모두 같은 방(대기방)으로 바로 입장
+/* 크리에이터 무대 무대용: 고정 비밀번호 = 고정 방. 비밀번호가 맞으면 방 코드 없이 모두 같은 방(대기방)으로 바로 입장
    (화면에는 방 코드를 표시하지 않음 — 큰 화면 관전으로 비밀번호가 노출되지 않게) */
 const STAGE_PASS='YCC1211',STAGE_ROOM='YCC1211';
 function needPass(){const p=$('passIn').value.trim().toUpperCase();if(p===STAGE_PASS)return true;

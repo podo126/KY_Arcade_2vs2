@@ -273,7 +273,7 @@ function badName(s){s=String(s||'').toLowerCase();const a=s.replace(/[^a-z가-�
   return BAD_WORDS.some(w=>a.includes(w)||(/^[a-z]+$/.test(w)&&b.includes(w)));}
 function needName(){const n=$('nameIn').value.trim().slice(0,10);if(!n){toast('ID(크리에이터 명)를 입력해 주세요');$('nameIn').focus();return false;}
   if(badName(n)){toast('사용할 수 없는 단어가 들어 있어요. 다른 ID를 입력해 주세요',3000);$('nameIn').value='';$('nameIn').focus();return false;}CFG.name=n;LS.set('name',n);return true;}
-/* 크리에이터 무대 시연용: 고정 비밀번호 = 고정 방. 비밀번호가 맞으면 방 코드 없이 모두 같은 방(대기방)으로 바로 입장
+/* 크리에이터 무대 무대용: 고정 비밀번호 = 고정 방. 비밀번호가 맞으면 방 코드 없이 모두 같은 방(대기방)으로 바로 입장
    (화면에는 방 코드를 표시하지 않음 — 큰 화면 관전으로 비밀번호가 노출되지 않게) */
 const STAGE_PASS='YCC1211',STAGE_ROOM='YCC1211';
 function needPass(){const p=$('passIn').value.trim().toUpperCase();if(p===STAGE_PASS)return true;

@@ -121,7 +121,7 @@ const BT_INFO={
     newSim:(s,c)=>new BoothSim(id,s,c),newView:btView,
     applyDelta(P,S){if(S&&S.B)S.B.forEach((o,i)=>{if(i!==myIndex())btMerge(P,i,o);});},   /* 내 기록은 내 것이 원본 */
     full:true,applyFull(P,F){if(F&&F.B)F.B.forEach((o,i)=>{if(i!==myIndex())btMerge(P,i,o);});},
-    prep:()=>null,   /* 시연용 코어의 입력 전송은 쓰지 않음 */
+    prep:()=>null,   /* 무대용 코어의 입력 전송은 쓰지 않음 */
     /* 'gm' 메시지: 방장 = 플레이어 기록 받기 · 전체 기록 다시 요청(need -1) 받으면 F 로 다시 보냄 / 플레이어 = 방장이 빠진 부분(need 프레임부터)을 요청하면 다시 보냄 */
     onMsg(o,sim){if(sim){if(o.need!=null){const now=performance.now();if(now-(sim.fullAt||0)>2000){sim.fullAt=now;sendFull();}return;}
         const i=o.i|0,s=sim.slots[i];if(!s||s.bot||s.id!==o.from)return;sim.rep(i,o);return;}

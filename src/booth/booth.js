@@ -1,9 +1,9 @@
 /* ┌─────────────────────────────────────────────────────────
    │ 자동 생성 파일 — 직접 고치지 말고 부스 버전을 고친 뒤 src/booth/make_booth.py 를 다시 실행
-   │ 부스 버전(KY_Arcade)의 공용 코드 + 게임 4종을 BOOTH 하나로 감쌈 (이름이 시연용 코어와 섞이지 않음)
+   │ 부스 버전(KY_Arcade)의 공용 코드 + 게임 4종을 BOOTH 하나로 감쌈 (이름이 무대용 코어와 섞이지 않음)
    └───────────────────────────────────────────────────────── */
 const BOOTH=(function(){
-/* 부스 셸에만 있던 것 대신: 소리 켬/끔은 시연용 설정(CFG.sound) · 볼륨 100% · 셸 BGM 은 시연용 셸이 관리 */
+/* 부스 셸에만 있던 것 대신: 소리 켬/끔은 무대용 설정(CFG.sound) · 볼륨 100% · 셸 BGM 은 무대용 셸이 관리 */
 const VOL={bgm:1,sfx:1};
 const AU={get on(){return typeof CFG==='undefined'||!!CFG.sound;},bgm(){}};
 let game=null;   /* 003 곡 감시(DN_SND): 지금 내 화면에서 도는 003 게임 — 다른 게임이면 곡을 멈춤 */
@@ -1645,7 +1645,7 @@ const SFX=(()=>{let ac=null,sfxG=null;const on=true;
     power:()=>[659,784,988,1319].forEach((f,i)=>tone(f,f,.06,'square',.1,i*.05)),alarm:()=>{for(let i=0;i<3;i++)tone(880,440,.2,'square',.1,i*.25);},pew:()=>tone(1600,800,.04,'square',.03),
     beep:()=>{tone(1760,1760,.06,'square',.1);tone(1760,1760,.06,'square',.1,.1);},};
   return{init,play(n){if(!AU.on||!ac)return;if(S[n])S[n]();}};})();
-/* ===== 시연용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
+/* ===== 무대용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
    한 게임 인스턴스 = B {gid, g(부스 게임), rng(시드 난수), f(진행한 프레임 수), own(내 게임: 소리 · 곡)}
    · 모든 기기에서 같은 시드 + 같은 프레임별 입력 → 같은 화면 (다른 사람 게임은 입력 기록을 받아 그대로 재생)
    · 게임 안의 Math.random 은 update 동안만 시드 난수로 바꿔 끼움 (그리기의 반짝이 같은 장식은 그냥 난수) */
