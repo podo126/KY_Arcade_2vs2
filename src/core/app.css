@@ -381,3 +381,4 @@ body:not(.specwide) #introBody .gml{margin-top:4px}
 #ctlLbl{font-size:16px;color:var(--yellow);min-width:120px;white-space:nowrap}
 body.specwide[data-scr=game] #ctl{flex-direction:row-reverse}body.specwide[data-scr=game] #ctlLbl{text-align:right}
 .ctl-i{display:inline-block;vertical-align:middle;background:var(--yellow);color:#000;padding:2px 10px}.ctl-i svg{width:16px;height:16px;display:block}
+#intro .intro-f b.ctl-i,#gres .intro-f b.ctl-i,b.ctl-i{color:#000;margin:0 2px}

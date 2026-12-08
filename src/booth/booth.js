@@ -1729,7 +1729,10 @@ function batLine(B){const G=B.g;try{
 function batBot(B){try{return batMask(B.g.bot());}catch(e){return 0;}}
 /* 내 게임 입력에 붙이는 표시 */
 function batFlags(B){return B.gid==='dance'&&B.g.useSong===true?BAT_SONG:0;}
-return{W:224,H:288,SEC:BAT_SEC,KEYS,out:batOut,icon:batIcon,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
+/* 일시정지 (무대용 연결 끊김): 003 곡 · 곡 시계(소리 장치 시간)를 같이 멈춤 · 같은 값이면 아무것도 안 함 */
+let batPz=false;
+function batPause(on){on=!!on;if(on===batPz)return;batPz=on;try{if(!DN_SND.ac)return;if(on){DN_SND.hold=true;DN_SND.ac.suspend();}else{DN_SND.hold=false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();}}catch(e){}}
+return{W:224,H:288,SEC:BAT_SEC,pause:batPause,KEYS,out:batOut,icon:batIcon,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
   sfxInit:()=>SFX.init(),setGame:x=>{game=x;},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
   /* 관전 화면(큰 화면)용 003 곡: 시작 신호에 맞춰 처음부터 (곡이 아직 준비 안 됐으면 false) */
   watchSong(){try{if(!DN_SND.init())return false;DN_SND.loadSong();if(!DN_SND.songReady()||!AU.on)return false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(DN_SND.ac.currentTime+.12,DN_SND.song.offset,null);return true;}catch(e){return false;}}};

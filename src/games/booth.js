@@ -39,7 +39,7 @@ class BoothSim{
     const el=this.f-this.p0;this.tm=Math.max(0,this.sec*60-el);
     this.slots.forEach((s,i)=>{if(s.left)this.dn[i]=1;});   /* 연결이 끊긴 자리: 지금 점수로 끝 */
     if(this.dn.every(Boolean)||el>(this.sec+BT.GRACE)*60){this.ph='end';this.t=150;this.ev.push('win');}}
-  snap(net){const S={f:this.f,ph:this.ph,t:this.t,tm:this.tm,fz:this.fz?1:0,ps:this.ps.slice(),dn:this.dn.slice(),seed:this.seed,tag:this.dn.map(v=>v?'FINISH':'')};
+  snap(net){const S={f:this.f,ph:this.ph,t:this.t,tm:this.tm,fz:this.fz?1:0,pz:this.pz?1:0,pzc:this.pzc|0,ps:this.ps.slice(),dn:this.dn.slice(),seed:this.seed,tag:this.dn.map(v=>v?'FINISH':'')};
     if(net)S.B=this.pd.L.map((L,i)=>btPack(this.pd,i,Math.max(0,L.length-BT.KEEP)));
     return S;}
   /* 처음부터의 기록 전부 (게임 중에 들어온 관전 · 기록이 빠진 기기용) */
@@ -66,7 +66,8 @@ function btTick(P,S,me){const H=GAME.host?P.host:null;
     if(B.kind==='own'||B.kind==='bot'){
       if(B.stop||S.fz)continue;if(B.gid==='dodge'&&BOOTH.done(B)){B.stop=true;continue;}
       if(B.kind==='own'&&P.rejoin){const L=P.L[i],T=P.T[i];let n=0;   /* 다시 들어옴: 끊기기 전까지의 내 기록을 빨리 감아 재생한 뒤 이어서 플레이 */
-        while(n<40&&B.f<L.length){BOOTH.step(B,L[B.f]||0,T[B.f]!=null?T[B.f]:BOOTH.clock(B));n++;}if(B.f<L.length)continue;P.rejoin=0;}   /* S.fz: 진행자가 끝낸 판은 그 자리에서 멈춤 */   /* 001: 끝나면 멈춤 (002 · 003 · 004 는 끝 화면 움직임을 이어서) */
+        while(n<40&&B.f<L.length){BOOTH.step(B,L[B.f]||0,T[B.f]!=null?T[B.f]:BOOTH.clock(B));n++;}if(B.f<L.length)continue;P.rejoin=0;}
+      if(S.pz)continue;   /* 일시정지: 내 게임 · AI 멈춤 (다시 들어온 기기의 빨리 감기는 그대로) */   /* S.fz: 진행자가 끝낸 판은 그 자리에서 멈춤 */   /* 001: 끝나면 멈춤 (002 · 003 · 004 는 끝 화면 움직임을 이어서) */
       const m=(B.kind==='own'?BOOTH.mask(btHeld()):BOOTH.bot(B))|BOOTH.flags(B),t=BOOTH.clock(B);
       P.L[i][B.f]=m;if(B.gid==='dance')P.T[i][B.f]=t;BOOTH.step(B,m,t);}
     else{const L=P.L[i],T=P.T[i];let n=0;const lag=L.length-BT.DELAY-B.f,max=lag>60?8:lag>20?3:1;   /* 늦어지면 빨리 감아서 따라잡음 */
