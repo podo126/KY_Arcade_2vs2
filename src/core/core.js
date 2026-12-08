@@ -16,53 +16,12 @@ if(!LS.get('uid',''))LS.set('uid',Math.random().toString(36).slice(2,12));const 
 const CFG={char:LS.get('char','yk'),filter:LS.get('filter2',false),sound:LS.get('sound',true),name:LS.get('name','')};
 /* 개인전: 1P~4P 고유 색 (캐릭터 테두리 · 점수표 · 대기방 칸) */
 const PCOL=['#00ccf3','#fff419','#ff5ad0','#58d838'];
-/* 세로 4분할 화면 (1vs1vs1vs1): i번 플레이어 칸 = 가로 120 x 세로 270, 왼쪽부터 1P 2P 3P 4P · 맨 위 QB 도트 = 이름 · 점수 띠 */
-const QW=120,QH=270,QB=36,qx=i=>i*QW,qy=i=>0;
-/* 세로 4분할 공통 틀: 칸 사이 선 · 위쪽 띠(이름 · 점수, 아래에 플레이어 색 줄) */
-function quadFrame(i,S,me){const x=qx(i),y=qy(i),c=PCOL[i],sl=GAME&&GAME.slots&&GAME.slots[i];
-  R(x,y,QW,QB,MAP.ink);R(x,y+QB-2,QW,2,c);R(x+4,y+4,6,6,c);K(sl?sl.name.slice(0,6):'',x+QW/2+3,y+2,c,'center',8);
-  txt(String(S.ps?S.ps[i]:0),x+QW-6,y+19,'#fff','right',8);
-  R(x,y,1,QH,MAP.ink);R(x+QW-1,y,1,QH,MAP.ink);
-  if(me>=0&&i!==me)R(x+1,y+QB,QW-2,QH-QB-1,'rgba(20,30,40,.14)');   /* 내 칸이 있으면 다른 칸은 살짝 어둡게 */
-  if(i===me){const Y=MAP.yellow;R(x,y,QW,2,Y);R(x,y+QH-2,QW,2,Y);R(x,y,2,QH,Y);R(x+QW-2,y,2,QH,Y);R(x,y+QB-2,QW,2,Y);}}   /* 내 칸: 노란 2도트 테두리 */
 /* 맵 색: 진한 색 = 포인트, 연한 색 = 바탕 (logo_yellow · logo_blue · restaurant_floor01/02 · restaurant_wall) */
 const MAP={yellow:'#fff419',blue:'#00ccf3',mint:'#a3e4d5',green:'#f6fef3',cream:'#fefcdd',shade:'#f0edc7',hi:'#fffef0',ink:'#2a3a48'};
 /* 캐릭터: big = 비율 조정한 원본 그림 (선택 화면 · 게임 속 모두 이 그림 하나) */
 const CHARS=[{id:'yk',name:'양파쿵야',short:'양',big:'big_yk'},{id:'jm',name:'주먹밥쿵야',short:'주',big:'big_jm'},
   {id:'sk',name:'샐러리쿵야',short:'샐',big:'big_sk'},{id:'mk',name:'무시쿵야',short:'무',big:'big_mk'},{id:'bk',name:'반계쿵야',short:'반',big:'big_bk'}];
 const charOf=id=>CHARS.find(c=>c.id===id)||CHARS[0];
-/* ---------- 이미지 (core/assets.js 의 CHS) ---------- */
-const IMG={};for(const k in CHS){const v=CHS[k],im=new Image();im.src=typeof v==='string'?v:v.src;IMG[k]=im;}
-const OUTL={};
-/* 테두리(팀 색) + 색 덧칠이 들어간 스프라이트 캐시 */
-function outlined(key,sx,sy,w,h,col,tint){const k=[key,sx,sy,w,h,col,tint].join();if(OUTL[k])return OUTL[k];const im=IMG[key];if(!im||!im.complete||!im.naturalWidth)return null;
-  const c=document.createElement('canvas');c.width=w+2;c.height=h+2;const x=c.getContext('2d');
-  const m=document.createElement('canvas');m.width=w;m.height=h;const mx=m.getContext('2d');mx.drawImage(im,sx,sy,w,h,0,0,w,h);
-  if(tint){mx.globalCompositeOperation='source-atop';mx.fillStyle=tint;mx.globalAlpha=.75;mx.fillRect(0,0,w,h);mx.globalAlpha=1;}
-  if(col){const s=document.createElement('canvas');s.width=w;s.height=h;const s2=s.getContext('2d');s2.drawImage(im,sx,sy,w,h,0,0,w,h);s2.globalCompositeOperation='source-in';s2.fillStyle=col;s2.fillRect(0,0,w,h);
-    for(const[dx,dy]of[[0,1],[2,1],[1,0],[1,2]])x.drawImage(s,dx,dy);}
-  x.drawImage(m,1,1);return OUTL[k]=c;}
-/* 쿵야 그리기: 모든 게임에서 비율 조정한 원본 그림(big_*)을 1배로 · 팀 색 테두리 · 발 밑 가운데가 (x,y).
-   o={tint:덧칠 색, a:투명도, flip} (원본은 프레임이 1장이라 움직임은 위치·다리 모션으로 표현) */
-function koongC(i){const sl=GAME&&GAME.slots&&GAME.slots[i];return charOf(sl&&sl.ch||(i%2?'jm':'yk'));}
-function koongCv(i,tint){const C=koongC(i),B=CHS[C.big];return outlined(C.big,0,0,B.w,B.h,PCOL[i]||PCOL[0],tint);}
-function koongSize(i){const B=CHS[koongC(i).big];return{w:B.w+2,h:B.h+2};}
-function koong(i,x,y,o={}){const c=koongCv(i,o.tint);if(!c)return;g.save();if(o.a!=null)g.globalAlpha=o.a;
-  if(o.flip){g.translate(Math.round(x),0);g.scale(-1,1);g.drawImage(c,-Math.round(c.width/2),Math.round(y)-c.height);}
-  else g.drawImage(c,Math.round(x)-Math.round(c.width/2),Math.round(y)-c.height);g.restore();}
-/* 다리 정보: 아래쪽에서 두 발이 갈라져 있는 줄들(top~끝)과 두 발을 나누는 세로 줄(split) — 테두리 그림 기준, 처음 한 번만 계산 */
-function legInfo(c){if(c._leg)return c._leg;
-  const W=c.width,H=c.height,D=c.getContext('2d').getImageData(0,0,W,H).data,runs=y=>{const R=[];let s=-1;for(let x=0;x<=W;x++){const on=x<W&&D[(y*W+x)*4+3]>0;if(on&&s<0)s=x;if(!on&&s>=0){R.push([s,x]);s=-1;}}return R;};
-  let bot=H-1;while(bot>0&&!runs(bot).length)bot--;let top=bot;while(top>0&&runs(top-1).length>=2)top--;
-  const r=runs(bot),mid=W/2;let split=Math.round(mid);if(r.length>=2){let best=1e9;for(let k=0;k<r.length-1;k++){const gx=Math.round((r[k][1]+r[k+1][0])/2);if(Math.abs(gx-mid)<best){best=Math.abs(gx-mid);split=gx;}}}
-  if(bot-top<2)top=Math.max(0,bot-4);return c._leg={top,bot,split};}
-/* 걷는 쿵야: 몸통은 그대로, 다리만 따로 휘청 (CLOP 느낌) — 다리 줄마다 1도트씩만 어긋나게 기울여서 몸통과 다리가 끊어지지 않음.
-   sw0·sw1 = 두 발 끝이 앞뒤로 나간 도트 수, st = 다리가 늘어나는 도트 수(몸통이 그만큼 들림) · 모두 정수 */
-function koongWalk(i,x,y,sw0,sw1,st,o={}){const c=koongCv(i,o.tint);if(!c)return;const L=legInfo(c),X=Math.round(x)-Math.round(c.width/2),Y=Math.round(y)-c.height,lh=L.bot-L.top+1;
-  st=Math.max(0,st|0);g.drawImage(c,0,0,c.width,L.top,X,Y-st,c.width,L.top);   /* 몸통 */
-  const n=lh+st;for(let r=0;r<n;r++){const sy=r<st?L.top:L.top+r-st,dy=Y-st+L.top+r,k=n>1?r/(n-1):1;   /* 늘어난 만큼 다리 첫 줄을 반복 */
-    for(const[sx,sw,ww]of[[0,sw0,L.split],[L.split,sw1,c.width-L.split]]){const off=Math.round(sw*k*k);g.drawImage(c,sx,sy,ww,1,X+sx+off,dy,ww,1);}}}
-function meMark(x,y){R(x-3,y,7,2,'#fff419');R(x-2,y+2,5,1,'#fff419');R(x-1,y+3,3,1,'#fff419');R(x,y+4,1,1,'#fff419');}
 /* ---------- 화면 맞춤: 무대 1280x720, 게임 캔버스 960x540 (도트 480x270 → 4K 6배 · 1080p 3배) ---------- */
 let CS=4,FS=1;const gc=$('gc');let g=gc.getContext('2d');
 /* 화면 맞춤: 항상 화면을 꽉 채움. 표준 해상도(1080p · 1440p · 4K 전체 화면)에서는 배율이 정확히 맞아 도트가 정사각형,
@@ -110,22 +69,6 @@ function banner(lines,cx=240,cy=135){const B=lines.map(([t,c,sz,kr=true])=>{t=St
 /* 도트 상자: 모서리 1도트 깎기 + 1도트 테두리 + 아래 2도트 그림자 (UI 창과 같은 모양) */
 function pxBox(x,y,w,h,fill,line){R(x+1,y+h+1,w-2,2,'rgba(0,20,40,.3)');R(x+1,y-1,w-2,1,line);R(x+1,y+h,w-2,1,line);R(x-1,y+1,1,h-2,line);R(x+w,y+1,1,h-2,line);
   R(x,y,1,1,line);R(x+w-1,y,1,1,line);R(x,y+h-1,1,1,line);R(x+w-1,y+h-1,1,1,line);R(x+1,y,w-2,h,fill);R(x,y+1,1,h-2,fill);R(x+w-1,y+1,1,h-2,fill);}
-/* 벽 쪽 무더기(순발력 깨진 그릇 · 주방 썬 재료) 공용: 위로 쌓일수록 채도를 낮춘 그림 + 투명하게 → 앞의 화살표 · 재료 · 접시가 잘 보임
-   L = 0(맨 아래, 원래 색) ~ 4(가장 위) · 단계마다 채도 -22% · 불투명도 1 → .4 */
-const PILE_C={};
-function pileImg(src,key,L){const k=key+'|'+L;if(PILE_C[k])return PILE_C[k];if(!src||(src.complete===false)||!src.width)return null;
-  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const x=c.getContext('2d');x.drawImage(src,0,0);if(L>0){const D=x.getImageData(0,0,c.width,c.height),a=D.data,s=Math.min(1,L*.22);
-    for(let o=0;o<a.length;o+=4){const y=a[o]*.3+a[o+1]*.59+a[o+2]*.11;for(let j=0;j<3;j++)a[o+j]=Math.round(a[o+j]*(1-s)+y*s);}x.putImageData(D,0,0);}
-  return PILE_C[k]=c;}
-const pileAlpha=L=>1-L*.15;
-/* 산 모양 배치: 벽에서부터 SL개 칸(칸 폭 SW) · 칸마다 쌓인 높이를 기억 → 다음 조각은 "높이 + 벽에서 먼 정도 x SLOPE + 랜덤"이 가장 낮은 칸에
-   → 벽 쪽이 높고 가운데로 갈수록 낮은 불규칙한 산 · 조각마다 x ±1 · 높이 STEP-1 ~ STEP+1 랜덤 · 같은 seed 면 모든 기기에서 같은 모양
-   CENTER: 가운데 칸이 가장 높은 산 (칸마다 상한 = MAXH - 가운데에서 거리 x SLOPE → 끝까지 쌓여도 산 모양 유지)
-   반환: [{dx 벽에서 거리, h 바닥에서 높이, L 흐림 단계 0~4}] (MAXH 에 닿은 칸은 더 안 쌓음) */
-function pileMound(n,seed,o){const H=new Array(o.SL).fill(0),out=[];let s=seed|0;const r=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-  for(let k=0;k<n;k++){let c=-1,best=1e9;for(let j=0;j<o.SL;j++){const d=o.CENTER?Math.abs(j-(o.SL-1)/2):j;if(H[j]>=o.MAXH-(o.CENTER?d*o.SLOPE:0))continue;const v=H[j]+d*o.SLOPE+r()*(o.RND!=null?o.RND:o.SLOPE*1.2);if(v<best){best=v;c=j;}}
-    if(c<0)break;const h=H[c];out.push({dx:c*o.SW+Math.floor(r()*3)-1,h,L:Math.min(4,Math.floor(h*5/o.MAXH))});H[c]+=o.STEP+Math.floor(r()*3)-1;}
-  return out;}
 /* 시작 표시 (3종 공통): 3 → 2 → 1 → START! 만 · 카운트다운은 프레임 0~180, START! 는 시작 뒤 0.75초 */
 const CD_F=180;
 let CD_SHOW='';   /* 게임 화면 가운데 큰 도트 글자(대기방 카운트다운과 같은 모양 · #gCd) · 게임마다 그릴 때 정함 */
@@ -239,7 +182,7 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
   get isHost(){return !!this.id&&this.id===this.hostId;}};
 /* ---------- 화면 전환 · 메뉴 ---------- */
 let screen='main',sel=0;
-function show(s){screen=s;document.body.dataset.scr=s;if(s!=='game'){document.body.classList.remove('specwide');document.body.classList.remove('intro');}document.body.classList.toggle('ingame',s==='game');document.querySelectorAll('.scr').forEach(el=>el.classList.toggle('on',el.id==='scr-'+s));sel=0;paintSel();
+function show(s){screen=s;document.body.dataset.scr=s;if(s!=='game'){document.body.classList.remove('specwide');document.body.classList.remove('intro');}if(s!=='result')document.body.classList.remove('specfin');document.body.classList.toggle('ingame',s==='game');document.querySelectorAll('.scr').forEach(el=>el.classList.toggle('on',el.id==='scr-'+s));sel=0;paintSel();
   const f=document.querySelector('#scr-'+s+' input[autofocus]');if(f&&!document.body.classList.contains('touch'))setTimeout(()=>f.focus(),30);else document.activeElement&&document.activeElement.blur&&document.activeElement.blur();}
 /* 화면에 보이는 버튼 위치를 기준으로 상하좌우 가장 가까운 버튼으로 이동 */
 /* 관전 진행 제어: 좌우(위아래도)로 버튼 사이를 돌아가며 이동 (메인으로 버튼은 마우스로만 → 방장이 실수로 나가지 않게) */
@@ -254,9 +197,8 @@ function spatialMove(d){CTL_MV=true;const L=btns();if(!L.length)return;const cur
     const fi=L[sel].querySelector('input');if(fi&&!document.body.classList.contains('touch'))fi.focus();}}   /* 입력칸을 고르면 키보드로 바로 입력 */
 /* 고를 수 있는 버튼: 지금 화면 + 관전 진행 제어 + 오른쪽 위 메인으로 */
 function btns(){return[...document.querySelectorAll('#scr-'+screen+' .btn:not([hidden])')].concat(ctlOn()?[...document.querySelectorAll('#ctlBtns .btn')]:[],$('homeBtn').hidden?[]:[$('homeBtn')]);}
-function paintSel(){const pl=screen==='game'&&!isSpec();btns().forEach((b,i)=>b.classList.toggle('sel',i===sel&&!pl));
-  const c=$('ctlLbl');if(c){const b=btns()[sel],a=b&&b.dataset.act;c.textContent=a&&a.startsWith('ctl:')?CTL_NAME[a.slice(4)]||'':'';}}   /* 진행 제어: 고른 아이콘 버튼의 이름 */   /* 게임 중 플레이어는 메뉴 선택 표시 없음 */
-function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms);}
+function paintSel(){const pl=screen==='game'&&!isSpec();btns().forEach((b,i)=>b.classList.toggle('sel',i===sel&&!pl));}   /* 게임 중 플레이어는 메뉴 선택 표시 없음 */
+function toast(m,ms=2200,ctl){if(!ctl&&screen==='game'&&isSpec())return;   /* 관전(송출) 게임 화면엔 알림을 띄우지 않음 — 끊김 · 재입장은 PAUSE 창과 순위 칸이 보여 줌 · 진행 제어 확인(ctl)만 예외 */const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms);}
 /* 버튼 누름 효과 (마우스 · 터치 · Enter 모두): 2px 눌렸다가 돌아옴 */
 let PRESS=['',0];
 function pressFx(b){PRESS=[b.dataset.act,performance.now()];b.classList.remove('press');void b.offsetWidth;b.classList.add('press');clearTimeout(b._pt);b._pt=setTimeout(()=>b.classList.remove('press'),160);}
@@ -434,7 +376,7 @@ function onNet(o){switch(o.t){
     if(GAME&&!GAME.host&&o.gid&&(o.gid!==GAME.gid||sd!=null&&GAME.seed!=null&&sd!==GAME.seed)&&screen!=='result'){startView(o.gid,o.slots);GAME.seed=sd;toGame();}   /* 시작 알림을 놓쳤으면 여기서 따라감 (같은 게임을 다시 시작한 경우 포함) */
     if(GAME&&!GAME.host){if(GAME.seed==null)GAME.seed=sd;if(o.slots)GAME.slots=o.slots;if(GDEF.applyFull&&(sd==null||sd===GAME.seed))GDEF.applyFull(GAME.pd,o.F);}
     else if(!GAME&&o.slots&&o.gid&&screen!=='result'&&(NET.role==='spectator'||o.slots.some(s=>s.id===NET.id&&!s.left))){startView(o.gid,o.slots);GAME.seed=sd;if(o.M)GAME.match=o.M;   /* 게임 중에 들어온 관전 · 튕겼다가 다시 들어온 플레이어 */
-      if(myIndex()>=0){GAME.pd.rejoin=1;toast('진행 중인 게임으로 다시 들어왔습니다',2500);}if(GDEF.applyFull)GDEF.applyFull(GAME.pd,o.F);toGame();}break;}
+      if(myIndex()>=0){GAME.pd.rejoin=1;toast(`환영합니다 ${CFG.name} 님!`,2500);}if(GDEF.applyFull)GDEF.applyFull(GAME.pd,o.F);toGame();}break;}
   case 's':if(GAME&&!GAME.host&&o.g===GAME.gid){if(GAME.intro>0&&o.S&&o.S.f>0)endIntro();recvSnap(o);}
     else if(!GAME&&(NET.role==='spectator'||screen==='char'||screen==='lobby')&&o.g&&screen!=='result'){const n=performance.now();if(n-(onNet.askF||0)>3000){onNet.askF=n;NET.send({t:'gm',g:o.g,need:-1},NET.hostId);}}break;   /* 게임 중에 들어온 관전: 방장에게 전체 상태(F) 요청 */   /* 다른 게임의 화면은 무시 · 'go' 를 놓쳤어도 화면이 움직이면 설명창 닫음 */
   case 'go':if(GAME&&!GAME.host)endIntro();break;
@@ -568,7 +510,7 @@ function renderCtl(){const L=ctlList(),k=L.join(),box=$('ctl');box.hidden=!L.len
   const B=btns(),pri=ctlPri();if(pri!==CTL_PRI){CTL_MV=false;CTL_PAT=performance.now();}let i=pri&&pri!==CTL_PRI?-1:B.findIndex(b=>b.dataset.act===ca);CTL_PRI=pri;if(i<0)i=B.findIndex(b=>b.dataset.act&&b.dataset.act.startsWith('ctl:'));   /* 새 진행 버튼이 나오면 커서를 그 버튼으로 */if(i>=0&&(screen!=='lobby'||NET.role==='spectator')){sel=i;}paintSel();}
 function sendCtl(c){if(c==='pp'||c==='np'){introFlip(c==='np'?1:-1);return;}   /* 설명 넘기기: 이 화면에서만 */
   if(!NET.on||NET.role!=='spectator')return;if(!NET.hostId){toast('방에 플레이어가 없습니다');return;}
-  if(['end','restart','lobby'].includes(c)){const n=performance.now();if(CTL_ASK!==c||n-CTL_AT>2500){CTL_ASK=c;CTL_AT=n;toast(`한 번 더 누르면 [${CTL_NAME[c]}]`,2500);return;}CTL_ASK='';}   /* 되돌릴 수 없는 것은 두 번 */
+  if(['end','restart','lobby'].includes(c)){const n=performance.now();if(CTL_ASK!==c||n-CTL_AT>2500){CTL_ASK=c;CTL_AT=n;toast(`한 번 더 누르면 [${CTL_NAME[c]}]`,2500,true);return;}CTL_ASK='';}   /* 되돌릴 수 없는 것은 두 번 */
   if(NET.isHost){hostCtl(c==='last'?'next':c,NET.id);return;}   /* 관전 PC 가 방장이면 바로 실행 */
   NET.send({t:'ctl',c:c==='last'?'next':c},NET.hostId);toast(`[${CTL_NAME[c]}] 요청`,1200);}
 function hostCtl(c,from){const say=m=>from===NET.id?toast(m):NET.send({t:'msg',m},from);
@@ -594,8 +536,8 @@ function pzTick(now){const sim=GAME.sim,P=GAME.pz,ev=[];
   ev.forEach(fx);if(!GAME.local&&(ev.length||now-(GAME.pzS||0)>100)){GAME.pzS=now;NET.send({t:'s',g:GAME.gid,S:sim.snap(true),ev,ai:GAME.slots.map(s=>s.left?2:0)});}}
 function pzDraw(S){g.setTransform(CS,0,0,CS,0,0);R(0,0,GW,GH,'rgba(4,10,20,.6)');if(S.pzc){CD_SHOW=String(S.pzc);return;}
   const off=GAME.slots.filter(s=>s&&s.left).map(s=>s.name),solo=GAME.host&&!NET.members.some(m=>m.role==='spectator');
-  banner([['일시정지','#fff419',16],[off.length?`${off.join(', ')} 님 연결 끊김 · 다시 들어오길 기다리는 중`:S.pzm?'진행자가 잠시 멈췄습니다':'모두 다시 들어왔습니다','#ffffff',8]]
-    .concat(isSpec()?[]:[[solo?'START(Enter)를 누르면 3초 뒤 이어집니다':'진행자가 재개하면 3초 뒤 이어집니다','#7fe0ff',8]]),GW/2,GH/2);}
+  banner([['PAUSE','#fff419',16],[off.length?`${off.join(', ')} 님 연결 끊김 · 다시 들어오길 기다리는 중`:S.pzm?'진행자가 잠시 멈췄습니다':'재입장 완료','#ffffff',8],
+    [solo?'START(Enter)를 누르면 3초 카운트다운 후 시작됩니다':'3초 카운트다운 후 시작됩니다','#7fe0ff',8]],GW/2,GH/2);}
 function recvSnap(o){if(o.S&&o.S.seed!=null){if(GAME.seed==null)GAME.seed=o.S.seed;else if(o.S.seed!==GAME.seed)return;}   /* 다시 시작하기 전 판의 늦은 화면은 버림 */
   if(o.ai)o.ai.forEach((v,i)=>{const s=GAME.slots[i];if(s)s.left=v===2;});if(GDEF.applyDelta)GDEF.applyDelta(GAME.pd,o.S);for(const e of o.ev||[])fx(e);o.S._at=performance.now();GAME.buf.push(o.S);if(GAME.buf.length>6)GAME.buf.shift();}
 function viewState(){const b=GAME.buf;if(!b.length)return null;if(!GDEF.lerp)return b[b.length-1];const rtm=performance.now()-150;let a=b[0],c=b[b.length-1];
@@ -631,7 +573,8 @@ function finalResult(){const tot=totals(MATCH.res),{first}=standings(MATCH.res),
 /* 최종 결과 연출: ① 누적 점수 공개(아이디는 ???, 1P~4P 순서, 점수가 올라감) → ② 두구두구두구… → ③ 짜잔! 순위대로 자리를 바꾸며 아이디 공개
    (모든 기기가 같은 시간표로 · 순위 공개 뒤 방장 START 또는 진행 제어 [대기방으로] → 대기방) */
 let FIN_T=[];const FIN_H=82;
-function showFinal(F){AU.bgm(false);show('result');{const h=document.querySelector('#scr-result [data-act=home]');if(h)h.parentElement.style.display=NET.on&&NET.role==='spectator'?'none':'';}   /* 관전 PC(방장)는 메인으로 버튼 없음 (실수로 나가면 방장이 바뀜) · 대기방은 진행 제어로 */FIN_T.forEach(clearTimeout);FIN_T=[];RES_AT=0;const fx=$('resFx');fx.hidden=true;fx.className='';
+function showFinal(F){AU.bgm(false);show('result');document.body.classList.toggle('specfin',NET.on&&NET.role==='spectator');   /* 관전(송출) 최종 결과: 크게 */
+  {const h=document.querySelector('#scr-result [data-act=home]');if(h)h.parentElement.style.display=NET.on&&NET.role==='spectator'?'none':'';}   /* 관전 PC(방장)는 메인으로 버튼 없음 (실수로 나가면 방장이 바뀜) · 대기방은 진행 제어로 */FIN_T.forEach(clearTimeout);FIN_T=[];RES_AT=0;const fx=$('resFx');fx.hidden=true;fx.className='';
   $('resTitle').textContent='최종 점수';$('resGame').textContent=`미니게임 ${F.games.length}판 누적 점수`;$('resPs').innerHTML='';$('resNote').innerHTML='&nbsp;';
   const box=$('resBox');box.classList.add('fin');box.style.height=(4*FIN_H-8)+'px';
   box.innerHTML=[0,1,2,3].map(i=>`<div class="rrow" id="fr${i}" style="transform:translateY(${i*FIN_H}px)"><b class="rk" style="color:${PCOL[i]}">${i+1}P</b><i class="sw" style="background:${PCOL[i]}"></i><span class="ci">${charImg(F.slots[i].ch,1)}</span><span class="nm hid">? ? ?</span>`+
@@ -675,7 +618,7 @@ function draw(S,pd){const f=performance.now()/16.67|0;g.setTransform(CS,0,0,CS,0
 /* ---------- 시작 ---------- */
 $('logoImg').src=LOGO;$('nameIn').value=CFG.name;$('passIn').value=LS.get('pass','');
 applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();   /* 오디오 미리 준비: 자동재생 허용(실행.bat) 크롬이면 입력 없이도 바로 소리 · 아니면 첫 입력 때 켜짐 */
-setInterval(()=>{$('netst').textContent=NET.on?(NET.role==='spectator'?'관전 중 · 진행 제어'+(NET.isHost?' · 방장':''):'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
+setInterval(()=>{$('netst').textContent=NET.on?(NET.role==='spectator'?'관전 중':'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */
 setInterval(()=>{const on=['char','lobby','game'].includes(screen)&&!!(NET.on||isLocal());if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);
 /* [임시 테스트] 다음 게임으로 넘기기 (행사 전에 이 블록 삭제): 게임 화면 왼쪽 위 버튼 (방장 · 혼자 연습만 보임) → 지금 점수로 이 판을 끝내고 바로 다음 게임 (마지막 게임이면 최종 결과) */

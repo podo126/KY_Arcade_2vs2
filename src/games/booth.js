@@ -10,7 +10,7 @@
    └───────────────────────────────────────────────────────── */
 /* 조절값: DELAY 다른 사람 게임 재생 지연(프레임) · SEND 입력 보내는 간격(프레임) · KEEP 한 번에 다시 보내는 최근 프레임 수(빠진 메시지 보충)
    GRACE 방장이 기다리는 여유(초, 제한 시간 뒤에도 안 끝난 기기) · STALL 기록이 빠진 채 이만큼(ms) 멈춰 있으면 다시 요청 · ASK 다시 요청 간격(ms) */
-const BT={DELAY:8,SEND:6,KEEP:60,GRACE:12,STALL:1500,ASK:4000};
+const BT={DELAY:4,SEND:6,KEEP:60,GRACE:12,STALL:1500,ASK:4000};
 /* 키 → 부스 버튼 (부스와 같은 배치): 방향키 · WASD 이동 · Z X C V(또는 J K L ;) = 노랑 · 초록 · 파랑 · 빨강 · Enter = START */
 const BT_KEY={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
   KeyZ:'a',KeyJ:'a',Space:'a',KeyX:'b',KeyK:'b',KeyC:'c',KeyL:'c',KeyV:'d',Semicolon:'d',Enter:'start',NumpadEnter:'start'};
@@ -70,7 +70,9 @@ function btTick(P,S,me){const H=GAME.host?P.host:null;
       if(S.pz)continue;   /* 일시정지: 내 게임 · AI 멈춤 (다시 들어온 기기의 빨리 감기는 그대로) */   /* S.fz: 진행자가 끝낸 판은 그 자리에서 멈춤 */   /* 001: 끝나면 멈춤 (002 · 003 · 004 는 끝 화면 움직임을 이어서) */
       const m=(B.kind==='own'?BOOTH.mask(btHeld()):BOOTH.bot(B))|BOOTH.flags(B),t=BOOTH.clock(B);
       P.L[i][B.f]=m;if(B.gid==='dance')P.T[i][B.f]=t;BOOTH.step(B,m,t);}
-    else{const L=P.L[i],T=P.T[i];let n=0;const dl=S.dn&&S.dn[i]?0:BT.DELAY,lag=L.length-dl-B.f,max=lag>60?8:lag>20?3:1;   /* 늦어지면 빨리 감아서 따라잡음 · 끝난 자리는 받은 기록 끝까지(목숨 소진 장면까지) 재생 */
+    else{const L=P.L[i],T=P.T[i];let n=0;const dl=S.dn&&S.dn[i]?0:BT.DELAY,lag=L.length-dl-B.f;   /* 끝난 자리는 받은 기록 끝까지(목숨 소진 장면까지) 재생 */
+      B.lg=B.lg==null?lag:B.lg*.9+lag*.1;   /* 받은 기록이 6프레임씩 묶여 와서 여유분은 0~6 사이를 오감(평균 3) → 평균이 그보다 크면 조금씩 빨리 감아 지연이 쌓이지 않게 */
+      const max=lag>60?8:lag>20?3:B.lg>4.5&&(B.f&1)?2:1;
       while(n<max&&B.f<L.length-dl&&L[B.f]!=null&&(B.gid!=='dance'||T[B.f]!=null)){BOOTH.step(B,L[B.f],T[B.f]);n++;}
       btStall(P,B,i);}}
   /* 점수 · 끝 알림 · 입력 기록 보내기 */
@@ -143,8 +145,8 @@ function btSpecDraw(P,S,f){const M=GAME.match,ps=S.ps||[0,0,0,0];
   for(let i=0;i<4;i++){const c=BT_SPEC,x=c.x+i*(c.w+c.gap),gh=Math.round(c.w*BOOTH.H/BOOTH.W),y=c.y+c.band+gh+4,rk=1+ps.filter(v=>v>(ps[i]|0)).length,st=btSt(S,i);
     btCard(P,S,i,'v'+i,x,c.y,c.w,c.band,f,true);
     R(x,y,c.w,36,MAP.ink);R(x,y,c.w,2,PCOL[i]);
-    txt(rk+'위',x+5,y+3,rk===1&&ps[i]>0?'#fff419':'#ffffff','left',16,true);
-    if(st){K(st==='off'?'연결 끊김':'FINISH',x+c.w-5,y+2,st==='off'?'#ff8a8a':'#fff419','right',8);txt((ps[i]|0).toLocaleString(),x+c.w-5,y+18,'#ffffff','right',8);}   /* 상태는 칸 안 (맨 아래 줄과 겹치지 않게) */
+    txt(ps.some(v=>v>0)?rk+'위':'-',x+5,y+3,rk===1&&ps[i]>0?'#fff419':'#ffffff','left',16,true);   /* 아무도 점수가 없을 때(시작 직후)는 순위 대신 - */
+    if(st){K(st==='off'?'끊김':'FINISH',x+c.w-5,y+2,st==='off'?'#ff8a8a':'#fff419','right',8);txt((ps[i]|0).toLocaleString(),x+c.w-5,y+18,'#ffffff','right',8);}   /* 상태는 칸 안 (맨 아래 줄과 겹치지 않게) */
     else txt((ps[i]|0).toLocaleString(),x+c.w-5,y+12,'#ffffff','right',8);}}
 /* 게임마다 설명
    gtxt: true = 기믹을 그림 없이 글자로만 (그림이 거의 없는 게임: 003 · 004)

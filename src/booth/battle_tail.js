@@ -8,6 +8,11 @@ const BAT_CLS={dodge:Dodge,whack:Whack,dance:Dance,grow:Sprout};
 /* 한 판 길이(초): 001 은 대전용 제한 시간 · 002 · 004 는 게임 안 제한 시간 · 003 은 곡 길이 */
 const BAT_SEC={dodge:60,whack:DV('whack','time'),grow:DV('grow','time'),dance:Math.ceil(DN_SONG.bars*4*60/DN_SONG.bpm)};
 function batRng(seed){let s=seed|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* 진짜 난수: 소리(효과음 잡음 · 곡) 같은 내 기기에서만 하는 일은 시드 난수를 쓰면 안 됨 → 다른 기기 재생과 난수 순서가 어긋나 장애물이 달라짐 */
+const BAT_RAND=Math.random;
+function realRand(fn){const r=Math.random;Math.random=BAT_RAND;try{return fn();}finally{Math.random=r;}}
+/* 003 곡 · 효과음(DN_SND)도 내 기기에서만 → 진짜 난수로 */
+for(const k of Object.keys(DN_SND))if(typeof DN_SND[k]==='function'){const f=DN_SND[k];DN_SND[k]=function(...a){return realRand(()=>f.apply(this,a));};}
 function seeded(B,fn){const r=Math.random;Math.random=B.rng;try{return fn();}finally{Math.random=r;}}
 /* 입력 한 프레임 = 9비트 (KEYS 순서: 위 아래 왼 오 a b c d start) + BAT_SONG(003 이 곡을 트는 중: 시간이 튀어도 보정 안 함) */
 const BAT_SONG=512;
@@ -16,7 +21,7 @@ function batHeld(m){const h={};for(let i=0;i<KEYS.length;i++)if(m>>i&1)h[KEYS[i]
 /* 게임 만들기: o = {own 내 게임(소리 · 003 곡), ch 캐릭터, hi() HUD 의 HI 값} → 설명창 · READY 없이 바로 시작 전 화면 */
 function batMake(gid,seed,o){const B={gid,rng:batRng(seed),f:0,started:false,own:!!o.own,I:mkIn()};
   if(gid==='dance')try{DN_SND.init();}catch(e){}   /* 소리 장치는 시드 밖에서 먼저 (처음 한 번 쓰는 난수가 기기마다 달라지지 않게) */
-  const api={hi:o.hi||(()=>0),bgmRate:()=>{},sfx:B.own?n=>SFX.play(n):()=>{},mouse:null};
+  const api={hi:o.hi||(()=>0),bgmRate:()=>{},sfx:B.own?n=>realRand(()=>SFX.play(n)):()=>{},mouse:null};
   const G=B.g=seeded(B,()=>new BAT_CLS[gid](api,false,{ch:o.ch||'yk'}));
   if(gid==='dance'){if(!B.own)G.snd=false;B.now0=Dance.prototype.now.bind(G);G.drawHelp=()=>{};}   /* 003: 시작 전에는 무대만 (설명창 없음) */
   else{G.state='play';if(gid==='dodge'){G.ban={t:0,txt:''};G.cheer.go=()=>{};}   /* 001: 응원 캐릭터 없음 (무대용 · 화면을 가려서) */if(gid==='grow')G.earFx=true;}   /* 004: 귀를 타고 오르는 하얀 빛 (무대용만) */   /* 001 · 002 · 004: 시작 신호 전에는 멈춘 플레이 화면 */

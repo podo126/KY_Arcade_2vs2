@@ -294,7 +294,6 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 body.hashome #netst{right:170px}
 /* 관전(진행 제어) 버튼 줄 */
 #ctl{position:absolute;z-index:58;display:flex;gap:8px;align-items:center}
-#ctl .ctl-cap{font-size:16px;color:var(--yellow);margin-right:4px;white-space:nowrap}
 body[data-scr=lobby] #ctl,body[data-scr=char] #ctl{left:16px;top:14px}
 body[data-scr=game] #ctl{left:308px;top:32px}
 body[data-scr=result] #ctl{left:16px;top:14px}
@@ -339,7 +338,6 @@ body.specwide #board,body.specwide #gHead,body.specwide #gHint{display:none}
 body.specwide #gc,body.specwide #intro,body.specwide #gres,body.specwide #gCd{left:12px;top:7px;width:1256px;height:706px}
 body.specwide[data-scr=game] #ctl{left:auto;right:170px;top:14px}
 body.specwide #intro{top:80px;height:633px}
-body.specwide #ctl .ctl-cap{display:none}   /* 관전 큰 화면: 버튼만 (게임 이름과 겹치지 않게) */
 body.hashome #gHead{right:170px}   /* 게임 위 줄(연습 모드 표시)이 오른쪽 위 [메인으로] 버튼과 겹치지 않게 */
 /* 플레이어 설명 창: 한 화면에 (시작 안내가 창 밖으로 밀리지 않게) */
 body:not(.specwide) #introBody .hw{margin:0 0 4px}body:not(.specwide) #introBody .hw>b{margin-bottom:2px}
@@ -379,13 +377,10 @@ body:not(.specwide) #introBody .gml{margin-top:4px}
 #ctl .btn.tb.ic{min-width:0;width:48px;padding:0}
 #ctl .btn.tb.ic.pri{width:64px;background:var(--yellow);color:#000}
 #ctl .btn.tb.ic svg{display:block}
-#ctlLbl{font-size:16px;color:var(--yellow);min-width:120px;white-space:nowrap}
-body.specwide[data-scr=game] #ctl{flex-direction:row-reverse}body.specwide[data-scr=game] #ctlLbl{text-align:right}
 .ctl-i{display:inline-block;vertical-align:middle;background:var(--yellow);color:#000;padding:2px 10px}.ctl-i svg{width:16px;height:16px;display:block}
 #intro .intro-f b.ctl-i,#gres .intro-f b.ctl-i,b.ctl-i{color:#000;margin:0 2px}
 
 /* v1.7: 진행 제어는 아이콘 버튼만 (옆 글자 · '진행 제어' 머리말 없음) · 관전 결과창 = 플레이어 결과창과 같은 구성을 큰 화면에 맞춰 키움 */
-#ctlLbl,#ctl .ctl-cap{display:none!important}
 body.specwide .gres-in{transform:scale(1.3);transform-origin:center}
 /* v1.7 설명창 단순화: 머리(게임 이름 · 게임 n/N 한 줄) · [목표][조작][점수 UP][주의] 줄 + 칩 · 기믹 = 그림 + 이름 + 한 줄 (관전은 2×3 카드) */
 #intro{word-break:keep-all;overflow-wrap:break-word}
@@ -403,3 +398,7 @@ body.specwide #introBody .gml.grid li.gm{margin:0;background:rgba(255,255,255,.0
 body.specwide .gml .gt b{font-size:32px}body.specwide .gml .gt i{font-size:32px;line-height:1.35}
 body.specwide .intro-page>.hw>b{display:none}   /* 관전 기믹 페이지: "기믹" 머리말 대신 아래 페이지 표시 */
 #ctl .btn.tb.ic[data-act='ctl:start']{width:auto;padding:0 22px;font-size:32px;line-height:1;letter-spacing:2px}   /* 대기방 시작 = START! 글자 버튼 */
+
+/* v1.7 송출 정리: 관전 결과창 뒤 게임 화면이 비치지 않게 · 관전 최종 결과 크게 */
+body.specwide #gres{background:rgba(6,18,30,.95)}
+body.specfin #scr-result .panel{transform:translate(-50%,-50%) scale(1.15)}   /* 가운데 맞춤 + 확대 */
