@@ -361,7 +361,7 @@ function emoSparkle(g,x,y,t,w,h,sc=1){for(let k=0;k<4;k++){const on=((t>>2)+k)%4
 /* ── 공통 설명 창 (002 스트레스 뿅망치와 같은 테마) ──
    검은 판(92%) + 위·아래 노란 줄 + 노란 제목 · 맨 아래 '버튼을 누르면 시작!' (HELP_LOCK 프레임 뒤부터 깜빡임 = 누를 수 있음)
    본문은 각 게임이 그림. 자동으로 넘어가지 않음 → helpOk(I,t) 가 true 일 때 시작 */
-const HELP_LOCK=30,HELP_BCOL={a:'#ffd400',b:'#30c040',c:'#3080ff',d:'#ff3040'},HELP_KEY={a:'Z',b:'X',c:'C',d:'V'};
+const HELP_LOCK=30,HELP_BCOL={a:'#ffd400',b:'#30c040',c:'#3080ff',d:'#ff3040'},HELP_KEY={a:'X',b:'Y',c:'A',d:'B'};   /* 버튼 안 글자 = 조이패드 글자 */
 function helpKey(g,x,y,k,on,lbl){const c=HELP_BCOL[k],r=8,d=on?1:0;R(g,x-r,y-r+1,r*2,r*2,'#000');R(g,x-r+1,y-r,r*2-2,r*2+2,'#000');R(g,x-r+1,y-r+1+d,r*2-2,r*2-1-d,mix(c,'#000000',.35));R(g,x-r+1,y-r+1+d,r*2-2,r*2-4,c);
   if(!on)R(g,x-r+2,y-r+2,3,2,'rgba(255,255,255,.75)');T(g,lbl||HELP_KEY[k],x,y-r+2+d,'#000','center');}
 function helpWin(g,x,y,w,h,t,title='조작 방법'){g.globalAlpha=.92;R(g,x,y,w,h,'#000');g.globalAlpha=1;R(g,x,y,w,2,'#fff419');R(g,x,y+h-2,w,2,'#fff419');
@@ -730,7 +730,7 @@ const DN_JC={perfect:'#ffe040',great:'#60ff80',cool:'#60c8ff',bad:'#ff9a40',miss
 /* 색 버튼 커맨드 도트 13x13: w 버튼색 · h 하이라이트 · s 그림자 · k 외곽선 */
 const DN_BTN=['a','b','c','d'];   // 노랑(Z) · 초록(X) · 파랑(C) · 빨강(V)  (셸 버튼 색 규칙)
 const DN_BROWS=['....kkkkk....','..kkllllwkk..','.klhhllwwwsk.','.klhllwwwwsk.','kllllwwwwwssk','klwwwwwwwwssk','kwwwwwwwwwssk','kwwwwwwwwsssk','kwwwwwwwssddk','.kswwwwsssdk.','.ksssssssddk.','..kkdddddkk..','....kkkkk....'];
-const DN_KEY={a:'Z',b:'X',c:'C',d:'V'};   // 키보드 단축키 (버튼 안에 테스트용 표시)
+const DN_KEY={a:'X',b:'Y',c:'A',d:'B'};   // 버튼 안 글자 = 조이패드 글자 (노랑 X · 초록 Y · 파랑 A · 빨강 B)
 /* 버튼 색 5단 명암: h 반사광 · l 밝은 면 · w 기본 · s 그림자 · d 깊은 그림자 (빛은 왼쪽 위) */
 const DN_BCOL={a:['#fffbe0','#ffe866','#ffd21e','#d89a0c','#8a5a00'],b:['#e6ffe8','#7ee08e','#2fb24a','#1f8a36','#0e4a1a'],c:['#e0f0ff','#7fb4ff','#2f7cf0','#1e58c0','#0e2e70'],
   d:['#ffe6e6','#ff8a8a','#e8333a','#b81e26','#6a0c12'],miss:['#d8d8e0','#a0a0b0','#707080','#55556a','#34344a']};
@@ -1143,8 +1143,8 @@ class Dance{
 const WK_POS=[[112,110],[52,186],[112,186],[172,186],[112,262]],WK_BTN=['a','c',null,'b','d'],WK_RISE=54;
 const WK_POW=['뿅!','쾅!','팡!','뿅!'],WK_CMB=['GREAT!','AWESOME!','UNSTOPPABLE!','GODLIKE!'];
 /* 메인 화면 왼쪽 설명란: 버튼 배치 그림 */
-const WK_SIDE='<div class="wk"><span></span><b style="background:#ffd400">Z</b><span></span><b style="background:#3080ff">C</b><b style="background:linear-gradient(90deg,#ffd400 50%,#30c040 50%);font-size:16px">Z+X</b><b style="background:#30c040">X</b><span></span><b style="background:#ff3040">V</b><span></span></div>'
-  +'<div>버튼 색 = 냄비 위치</div><div>가운데 = <b style="color:#ffd400">Z</b>+<b style="color:#30c040">X</b> 같이!</div><div>보라색 가짜 양파는<br>때리지 마!</div>';
+const WK_SIDE='<div class="wk"><span></span><b style="background:#ffd400">X</b><span></span><b style="background:#3080ff">A</b><b style="background:linear-gradient(90deg,#ffd400 50%,#30c040 50%);font-size:16px">X+Y</b><b style="background:#30c040">Y</b><span></span><b style="background:#ff3040">B</b><span></span></div>'
+  +'<div>버튼 색 = 냄비 위치</div><div>가운데 = <b style="color:#ffd400">X</b>+<b style="color:#30c040">Y</b> 같이!</div><div>보라색 가짜 양파는<br>때리지 마!</div>';
 
 /* 양파쿵야 변형 그림 (원본 큰 도트 51x65에서 만들어 캐시) */
 function wkVar(key){const C=wkVar.c||(wkVar.c={});if(C[key])return C[key];const im=CHI.ykL;if(!im||!im.complete||!im.width)return null;
@@ -1364,8 +1364,8 @@ class Whack{
     if(this.stun)TX(g,'으악! 멈춤',112,150,'red');
     /* 시작 전: 조작 설명 (공통 설명 창 · 버튼을 눌러야 닫힘) → READY · GO */
     if(this.state==='help'){const ht=this.hT;helpBox(g,ht);
-      [[112,82,'a'],[86,104,'c'],[138,104,'b'],[112,126,'d']].forEach(([x,y,b],i)=>wkKey(g,x,y,b,((ht>>3)&3)===i));R(g,97,96,30,16,'#000');T(g,'Z+X',112,99,'#fff419','center');
-      K9(g,'버튼 색 = 냄비 위치',112,144,'#ffffff','center');K9(g,'가운데 = Z+X 같이!',112,164,'#fff419','center');
+      [[112,82,'a'],[86,104,'c'],[138,104,'b'],[112,126,'d']].forEach(([x,y,b],i)=>wkKey(g,x,y,b,((ht>>3)&3)===i));R(g,97,96,30,16,'#000');T(g,'X+Y',112,99,'#fff419','center');
+      K9(g,'버튼 색 = 냄비 위치',112,144,'#ffffff','center');K9(g,'가운데 = X+Y 같이!',112,164,'#fff419','center');
       const fk=wkVar('fake');if(fk)g.drawImage(fk,40,184,36,46);K9(g,'가짜 양파는',150,190,'#e0a0ff','center');K9(g,'때리지 마!',150,210,'#e0a0ff','center');}
     if(this.state==='ready'){R(g,40,118,144,44,'rgba(0,0,0,.6)');TX(g,this.rdy>30?'READY':'GO!',112,124,'gold',true);}
     if(this.state==='end')TX(g,'TIME UP!',112,136,'red',true);
@@ -1539,7 +1539,7 @@ class Sprout{
   /* 설명 창 (공통 테마) */
   drawHelp(g){const t=this.hT,on=(t>>3)&1;helpBox(g,t);
     helpKey(g,76,82,'a',!on);helpKey(g,148,82,'b',!!on);T(g,on?'▶':'◀',112,75,'#ffffff','center');
-    K9(g,'Z X 번갈아 마구 연타!',112,100,'#ffffff','center');K9(g,'귀가 자라면 높이 올라가요',112,124,'#a8ff70','center');
+    K9(g,'X Y 번갈아 마구 연타!',112,100,'#ffffff','center');K9(g,'귀가 자라면 높이 올라가요',112,124,'#a8ff70','center');
     R(g,24,170,176,1,'#3a3a3a');K9(g,'나쁜말이 나오면',112,180,'#ff6080','center');K9(g,'더 빨리 연타해서 반박!',112,200,'#ff6080','center');}
 
   /* 데모 봇: 평소엔 번갈아 연타, 나쁜말 모드엔 더 빠르게 */
@@ -1639,7 +1639,7 @@ class Sprout{
       K9(g,'나쁜말',14,266,'#ff6080');K9(g,'반박!',210,266,'#58ff58','right');K9(g,'더 빨리!',112,266,(t&8)?'#fff419':'#ffffff','center');}
     else{const on=this.state==='play';R(g,8,246,208,36,'#000');R(g,9,247,206,34,'#fff');R(g,10,248,204,32,'#000');R(g,11,249,202,30,on?((t&8)?'#a8ff70':'#58d838'):'#0a3a58');
       const n=this.last==='a'?'b':'a',c=on?'#000':'#4a6a80',sp=Math.min(1,this.presses.length/this.P.fever);
-      spBtn(g,30,264,'#ffd400',!(n==='a'&&on),10);T(g,'Z',30,258+(n==='a'&&on?0:1),'#000','center');spBtn(g,194,264,'#30c040',!(n==='b'&&on),10);T(g,'X',194,258+(n==='b'&&on?0:1),'#000','center');
+      spBtn(g,30,264,'#ffd400',!(n==='a'&&on),10);T(g,'X',30,258+(n==='a'&&on?0:1),'#000','center');spBtn(g,194,264,'#30c040',!(n==='b'&&on),10);T(g,'Y',194,258+(n==='b'&&on?0:1),'#000','center');
       if(on&&(t&4)){const ax=n==='a'?46:170;T(g,n==='a'?'◀':'▶',ax,258,'#000','center');}
       K9(g,this.wrong>0?'번갈아!':this.fire?'불꽃 연타!':'마구 연타!',112,252,c,'center');
       R(g,56,268,112,9,'#000');R(g,57,269,Math.round(110*sp),7,sp>=1?((t>>1)&1?'#ff5ad0':'#fff419'):sp>.6?'#ffd400':'#1e7a1e');for(let k=1;k<5;k++)R(g,56+k*22,268,1,9,'rgba(0,0,0,.4)');}
@@ -1649,7 +1649,7 @@ class Sprout{
         L=txW(n.txt)+10>room&&n.txt.includes(' ')?spSplit(n.txt):[n.txt],w=Math.max(...L.map(l=>txW(l)))+10,h=L.length*18+1,x=Math.round(-w+Math.min(1,n.t/6)*(w+4)-(n.t>100?(n.t-100)*(w/10):0));
       R(g,x,19,w,h,'#000');R(g,x+1,20,w-2,h-2,'#0a3a58');R(g,x+1,20,w-2,1,'#2a7aa8');L.forEach((l,i)=>K9(g,l,x+w/2,21+i*18,n.c,'center'));}   /* 높이 알림: 연타 상자에 닿을 만큼 길면 두 줄 */
     if(this.state==='help')this.drawHelp(g);
-    if(this.state==='ready'){R(g,20,60,184,56,'rgba(0,0,0,.6)');TX(g,this.rdy>30?'READY':'GO!',SP_CX,62,'gold',true);K9(g,'Z X 번갈아 마구!',SP_CX,96,'#ffffff','center');}
+    if(this.state==='ready'){R(g,20,60,184,56,'rgba(0,0,0,.6)');TX(g,this.rdy>30?'READY':'GO!',SP_CX,62,'gold',true);K9(g,'X Y 번갈아 마구!',SP_CX,96,'#ffffff','center');}
     /* 최종 측정: 줄자가 올라가며 숫자가 굴러감 → 비교 문구 2줄 */
     if(this.state==='end'){const k=220-this.endT,u=Math.min(1,k/60),c=spAlt(this.cm*(k<60?u*u:1)),L=spCompare(this.alt());
       g.globalAlpha=.78;R(g,0,0,224,288,'#000');g.globalAlpha=1;
@@ -1682,8 +1682,7 @@ const SFX=(()=>{let ac=null,sfxG=null;const on=true;
    · 게임 안의 Math.random 은 update 동안만 시드 난수로 바꿔 끼움 (그리기의 반짝이 같은 장식은 그냥 난수) */
 const BAT_CLS={dodge:Dodge,whack:Whack,dance:Dance,grow:Sprout};
 /* 무대용: 플레이 중 위 띠의 HI(하이스코어) 숨김 — 부스 hudBar 는 hi 가 null 이면 HI 를 그리지 않음 */
-{const hb=hudBar;hudBar=(g,W,o)=>hb(g,W,Object.assign({},o,{hi:null}));}
-/* 한 판 길이(초): 001 은 대전용 제한 시간 · 002 · 004 는 게임 안 제한 시간 · 003 은 곡 길이 */
+{const hb=hudBar;hudBar=(g,W,o)=>hb(g,W,Object.assign({},o,{hi:null}));}/* 한 판 길이(초): 001 은 대전용 제한 시간 · 002 · 004 는 게임 안 제한 시간 · 003 은 곡 길이 */
 const BAT_SEC={dodge:60,whack:DV('whack','time'),grow:DV('grow','time'),dance:Math.ceil(DN_SONG.bars*4*60/DN_SONG.bpm)};
 function batRng(seed){let s=seed|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 /* 진짜 난수: 소리(효과음 잡음 · 곡) 같은 내 기기에서만 하는 일은 시드 난수를 쓰면 안 됨 → 다른 기기 재생과 난수 순서가 어긋나 장애물이 달라짐 */

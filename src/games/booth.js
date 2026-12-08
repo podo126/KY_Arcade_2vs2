@@ -11,18 +11,17 @@
 /* 조절값: DELAY 다른 사람 게임 재생 지연(프레임) · SEND 입력 보내는 간격(프레임) · KEEP 한 번에 다시 보내는 최근 프레임 수(빠진 메시지 보충)
    GRACE 방장이 기다리는 여유(초, 제한 시간 뒤에도 안 끝난 기기) · STALL 기록이 빠진 채 이만큼(ms) 멈춰 있으면 다시 요청 · ASK 다시 요청 간격(ms) */
 const BT={DELAY:4,SEND:6,KEEP:60,GRACE:12,STALL:1500,ASK:4000};
-/* 키 → 부스 버튼 (부스와 같은 배치): 방향키 · WASD 이동 · Z X C V(또는 J K L ;) = 노랑 · 초록 · 파랑 · 빨강 · Enter = START */
-const BT_KEY={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
-  KeyZ:'a',KeyJ:'a',Space:'a',KeyX:'b',KeyK:'b',KeyC:'c',KeyL:'c',KeyV:'d',Semicolon:'d',Enter:'start',NumpadEnter:'start'};
+/* 키 → 부스 버튼 (키보드는 점검용 최소 키만): 방향키 이동 · Z X C V = 노랑 · 초록 · 파랑 · 빨강 · Enter = START (패드는 btHeld: 노랑 X · 초록 Y · 파랑 A · 빨강 B) */
+const BT_KEY={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyZ:'a',KeyX:'b',KeyC:'c',KeyV:'d',Enter:'start'};
 const BT_KB={};
-addEventListener('keydown',e=>{if(BT_KEY[e.code]){BT_KB[e.code]=1;if(typeof screen!=='undefined'&&screen==='game'&&GDEF&&GDEF.booth&&/^Key[XCV]$|^Semicolon$/.test(e.code))e.preventDefault();}if(typeof BOOTH!=='undefined')BOOTH.sfxInit();});
+addEventListener('keydown',e=>{if(BT_KEY[e.code]){BT_KB[e.code]=1;if(typeof screen!=='undefined'&&screen==='game'&&GDEF&&GDEF.booth&&/^Key[XCV]$/.test(e.code))e.preventDefault();}if(typeof BOOTH!=='undefined')BOOTH.sfxInit();});
 addEventListener('keyup',e=>{delete BT_KB[e.code];});
 addEventListener('blur',()=>{for(const k in BT_KB)delete BT_KB[k];});
 /* 지금 누르고 있는 버튼 (키보드 + 패드 + 터치 십자 · A) */
 function btHeld(){const h={};for(const c in BT_KB)h[BT_KEY[c]]=1;
   for(const P of [...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean)){const b=k=>P.buttons[k]&&P.buttons[k].pressed,ax=P.axes||[];
     if(b(12)||ax[1]<-.5)h.up=1;if(b(13)||ax[1]>.5)h.down=1;if(b(14)||ax[0]<-.5)h.left=1;if(b(15)||ax[0]>.5)h.right=1;
-    if(b(0))h.a=1;if(b(1))h.b=1;if(b(3)||b(4)||b(6))h.c=1;if(b(2)||b(5)||b(7))h.d=1;if(b(9))h.start=1;}   /* 오락실 패드: 7 · 8번 버튼도 C · D */
+    if(b(2))h.a=1;if(b(3))h.b=1;if(b(0))h.c=1;if(b(1))h.d=1;if(b(9))h.start=1;}   /* 오락실 조이패드: 좌상 노랑 X(□) · 우상 초록 Y(△) · 좌하 파랑 A(✕) · 우하 빨강 B(○) → 게임 버튼 노랑 · 초록 · 파랑 · 빨강 */
   if(document.body.classList.contains('touch')){if(held.has(1))h.up=1;if(held.has(3))h.down=1;if(held.has(4))h.left=1;if(held.has(2))h.right=1;if($('abtn').classList.contains('on'))h.a=1;}
   return h;}
 /* ---------- 방장: 진행 · 점수 모으기 · 입력 기록 중계 ---------- */
@@ -152,6 +151,8 @@ function btSpecDraw(P,S,f){const M=GAME.match,ps=S.ps||[0,0,0,0];
    gtxt: true = 기믹을 그림 없이 글자로만 (그림이 거의 없는 게임: 003 · 004)
    same: false = "어떤 쿵야를 골라도 히트박스 · 능력은 모두 같아요" 를 넣지 않음 (고른 쿵야가 나오지 않는 게임) · ic = 부스 도트 그림(BOOTH.icon) */
 /* 설명 (짧고 단순하게): win 목표 · ctrl 조작 · tip 점수 UP · caution 주의 / gim 기믹 6개 이하 = 그림 + 이름 + 한 줄 (게임 코드 · 밸런스 표 값 그대로) */
+/* 설명 속 버튼 = 게임 화면과 같은 색 동그라미 + 조이패드 글자 (노랑 X · 초록 Y · 파랑 A · 빨강 B) */
+const BTK=k=>`<i class="kp kp-${k}">${{a:'X',b:'Y',c:'A',d:'B'}[k]}</i>`;
 const BT_INFO={
   dodge:{title:'할 일 피하기',win:'60초 동안 점수 1위!',ctrl:['<b>◀ ▶</b> 이동','<b>아무 버튼</b> 대시'],
     tip:['오래 버틸수록 점수 ↑','아슬하게 피하면 보너스','목숨 1개 남으면 점수 2배'],
@@ -163,7 +164,7 @@ const BT_INFO={
       {ic:'umb',n:'휴가 파라솔',d:'3초 무적 · 튕겨 낸 할 일마다 +200'},
       {ic:'soju',n:'쏘즙',d:'목숨 +1 (최대 4개)'}],
     hint:'<span class="kk">◀</span><span class="kk">▶</span> 이동 · 아무 버튼 = 대시'},
-  whack:{title:'스트레스 뿅망치',same:false,win:'60초 동안 점수 1위!',ctrl:['<b>Z</b> 위 · <b>X</b> 오른쪽 · <b>C</b> 왼쪽 · <b>V</b> 아래','가운데는 <b>Z + X</b>'],
+  whack:{title:'스트레스 뿅망치',same:false,win:'60초 동안 점수 1위!',ctrl:[BTK('a')+' 위 · '+BTK('b')+' 오른쪽',BTK('c')+' 왼쪽 · '+BTK('d')+' 아래','가운데는 '+BTK('a')+'+'+BTK('b')+' 같이'],
     tip:['가운데 냄비 2배','연속으로 잡을수록 최대 2배','마지막 10초 2배'],
     caution:['헛방 = -50점 · 놓치면 연속(콤보)이 끊김'],
     gim:[{ic:'yk',n:'양파쿵야',d:'잡으면 +100'},
@@ -172,8 +173,8 @@ const BT_INFO={
       {ic:'fake',n:'가짜 양파 (보라 잎)',d:'때리면 -300 · 0.5초 못 때림'},
       {n:'쿵야 러시',d:'25초부터 5초 동안 두 마리씩'},
       {ic:'yk',n:'대왕 쿵야',d:'50초 등장 · 5초 안에 40번 연타 +3000'}],
-    hint:'<span class="kk">Z</span> 위 <span class="kk">X</span> 오른쪽 <span class="kk">C</span> 왼쪽 <span class="kk">V</span> 아래 · 가운데 Z+X'},
-  dance:{title:'집 보내줘 댄스',gtxt:true,win:'곡이 끝날 때 점수 1위!',ctrl:['<b>Z X C V</b> 커맨드를 왼쪽부터 순서대로','게이지가 다 차기 전에!'],
+    hint:''+BTK('a')+' 위 · '+BTK('b')+' 오른쪽 · '+BTK('c')+' 왼쪽 · '+BTK('d')+' 아래 · 가운데 '+BTK('a')+'+'+BTK('b')+''},
+  dance:{title:'집 보내줘 댄스',gtxt:true,win:'곡이 끝날 때 점수 1위!',ctrl:[BTK('a')+BTK('b')+BTK('c')+BTK('d')+' 커맨드를 왼쪽부터 순서대로','게이지가 다 차기 전에!'],
     tip:['빨리 끝낼수록 PERFECT','연속으로 맞힐수록 점수 ↑','긴 커맨드일수록 점수 ↑'],
     caution:['하트가 다 닳으면 그 자리에서 끝'],
     gim:[{ic:'btn',n:'판정',d:'PERFECT → GREAT → COOL · 못 끝내면 MISS'},
@@ -182,8 +183,8 @@ const BT_INFO={
       {ic:'note',n:'FREE STYLE',d:'아무 버튼이나 연타 = 보너스'},
       {n:'FINISH',d:'마지막 마디 · PERFECT/GREAT 면 +5000'},
       {ic:'heart',n:'하트',d:'MISS · BAD 에 줄고 맞게 누르면 참'}],
-    hint:'<span class="kk">Z</span><span class="kk">X</span><span class="kk">C</span><span class="kk">V</span> 커맨드를 순서대로'},
-  grow:{title:'기묘한 양파실험',gtxt:true,same:false,win:'30초 동안 귀를 가장 높이! (점수 = 높이)',ctrl:['<b>Z X</b> 번갈아 연타!','같은 버튼만 누르면 무효'],
+    hint:''+BTK('a')+''+BTK('b')+''+BTK('c')+''+BTK('d')+' 커맨드를 왼쪽부터 순서대로'},
+  grow:{title:'기묘한 양파실험',gtxt:true,same:false,win:'30초 동안 귀를 가장 높이! (점수 = 높이)',ctrl:[''+BTK('a')+''+BTK('b')+' 번갈아 연타!','같은 버튼만 누르면 무효'],
     tip:['1초에 14번 이상이면 1.5배','마지막 10초 2배'],
     caution:[],
     gim:[{ic:'onion',n:'좋은말',d:'번갈아 누를 때마다 귀가 자람'},
@@ -191,7 +192,7 @@ const BT_INFO={
       {n:'밀리면',d:'귀가 줄어듦'},
       {n:'반박!',d:'끝까지 밀어내면 보너스'},
       {n:'높이 돌파',d:'하늘 → 구름 → 성층권 → 우주'}],
-    hint:'<span class="kk">Z</span><span class="kk">X</span> 번갈아 연타'}};
+    hint:''+BTK('a')+''+BTK('b')+' 번갈아 연타'}};
 const BT_INFO_T={};for(const k in BT_INFO)BT_INFO_T[k]=BT_INFO[k].title;
 ['dodge','whack','dance','grow'].forEach((id,n)=>{const I=BT_INFO[id];
   regGame({id,title:I.title,icon:'①②③④'[n],booth:true,ctrl:I.ctrl,tip:I.tip,gim:I.gim,gtxt:I.gtxt,same:I.same,caution:I.caution,win:I.win,desc:I.win,
