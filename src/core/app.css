@@ -402,3 +402,4 @@ body.specwide .gml.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px
 body.specwide #introBody .gml.grid li.gm{margin:0;background:rgba(255,255,255,.06);padding:10px 14px;min-height:118px;box-sizing:border-box;clip-path:var(--cut)}
 body.specwide .gml .gt b{font-size:32px}body.specwide .gml .gt i{font-size:32px;line-height:1.35}
 body.specwide .intro-page>.hw>b{display:none}   /* 관전 기믹 페이지: "기믹" 머리말 대신 아래 페이지 표시 */
+#ctl .btn.tb.ic[data-act='ctl:start']{width:auto;padding:0 22px;font-size:32px;line-height:1;letter-spacing:2px}   /* 대기방 시작 = START! 글자 버튼 */

@@ -39,7 +39,7 @@ class BoothSim{
     const el=this.f-this.p0;this.tm=Math.max(0,this.sec*60-el);
     this.slots.forEach((s,i)=>{if(s.left)this.dn[i]=1;});   /* 연결이 끊긴 자리: 지금 점수로 끝 */
     if(this.dn.every(Boolean)||el>(this.sec+BT.GRACE)*60){this.ph='end';this.t=150;this.ev.push('win');}}
-  snap(net){const S={f:this.f,ph:this.ph,t:this.t,tm:this.tm,fz:this.fz?1:0,pz:this.pz?1:0,pzc:this.pzc|0,ps:this.ps.slice(),dn:this.dn.slice(),seed:this.seed,tag:this.dn.map(v=>v?'FINISH':'')};
+  snap(net){const S={f:this.f,ph:this.ph,t:this.t,tm:this.tm,fz:this.fz?1:0,pz:this.pz?1:0,pzc:this.pzc|0,pzm:this.pzm|0,ps:this.ps.slice(),dn:this.dn.slice(),seed:this.seed,tag:this.dn.map(v=>v?'FINISH':'')};
     if(net)S.B=this.pd.L.map((L,i)=>btPack(this.pd,i,Math.max(0,L.length-BT.KEEP)));
     return S;}
   /* 처음부터의 기록 전부 (게임 중에 들어온 관전 · 기록이 빠진 기기용) */
