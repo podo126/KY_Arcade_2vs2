@@ -118,9 +118,6 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 /* 게임 시작 전 설명창 */
 #introBody h3{margin:0 0 10px;font-size:32px;color:var(--yellow)}
 #introBody ol{margin:0 0 10px;padding-left:24px}#introBody p{margin:6px 0;font-size:16px}
-/* 작은 버튼 (테스트용 다음 게임) */
-.hbtn{display:inline-flex;align-items:center;justify-content:center;min-width:120px;height:44px;padding:0 14px;background:#fff;color:#000;border:3px solid #000;font-size:32px;cursor:pointer;box-sizing:border-box}
-.hbtn:active{background:var(--yellow)}
 
 #intro{position:absolute;left:12px;top:90px;width:960px;height:540px;background:rgba(0,10,30,.72);z-index:7;display:flex;align-items:center;justify-content:center}
 #intro[hidden]{display:none}
@@ -231,7 +228,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 .ol,.ol2{text-shadow:0 2px 0 var(--ink)}
 .rm-head .ol{letter-spacing:4px}
 /* 작은 칸들: 모서리 2px 깎기 (도트 모서리) */
-.kk,.hbtn,.pslot .pp,.field input,.bd-row,.rrow,#resPs span,#gSpec .sd,.hw>b{clip-path:var(--cut);border-radius:0}
+.kk,.pslot .pp,.field input,.bd-row,.rrow,#resPs span,#gSpec .sd,.hw>b{clip-path:var(--cut);border-radius:0}
 .kk{border-width:2px;background:rgba(255,255,255,.08)}
 #gHint{font-size:16px;color:var(--dim)}#gHint .kk{font-size:16px}
 .field input{background:rgba(4,26,44,.6);border:2px solid rgba(255,255,255,.25)}
@@ -254,13 +251,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 .rrow.win{background:rgba(255,244,25,.16);color:#fff;box-shadow:inset 0 0 0 2px var(--yellow),inset 0 -4px 0 rgba(0,0,0,.18)}.rrow.win .rk,.rrow.win .pt{color:var(--yellow)}.rrow.win .gs,.rrow.win .gs b{color:var(--dim)}   /* 1위: 노란 채움 대신 노란 테두리 → 노란 이름도 보임 */
 #resPs span{border:0;background:rgba(255,255,255,.08)}
 /* 게임 설명 창 */
-.hbtn{border:0;font-size:16px;height:40px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
 #pad div{border:0;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 #abtn{border:0;box-shadow:0 6px 0 rgba(0,0,0,.35)}
 /* 버튼 누름: 아래로 3px 내려가며 그림자가 사라짐 (짧게) */
 .btn{transition:transform .08s,filter .08s}
 .btn.press,.btn:active{transform:translateY(3px)!important;--S:transparent;filter:brightness(.92)}
-.hbtn:active,#gSpec .sd:active{transform:translateY(2px);filter:brightness(.9)}
+#gSpec .sd:active{transform:translateY(2px);filter:brightness(.9)}
 /* 대기방 칸: 화살표 · 캐릭터 · 이름 묶음을 세로 가운데 · 다른 사람 상태칸 = 내 READY/START 버튼과 같은 크기(테두리 16 · 위아래 8 · 32px) */
 .pslot .pc{justify-content:center;padding-bottom:0}
 .pslot .pc .arw.off{visibility:hidden;animation:none}
@@ -294,7 +290,6 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 #gresBox .nmw{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}#gresBox .nm{width:auto;display:block}#gresBox .gs{font-size:16px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gresBox .ci{width:64px}#gresBox .rrow{gap:10px}
 #intro{z-index:53;background:rgba(0,16,32,.62)}
 
-.hbtn[hidden]{display:none}   /* .hbtn 의 display 가 hidden 을 덮어 테스트 버튼이 방장이 아닌 기기에도 보이던 문제 */
 /* ===== 글자 비율 정리 ===== */
 .pslot .pcn{font-size:32px}   /* 대기방 캐릭터 이름 · 상태 문구: 칸 크기에 맞춰 32px */
 .rrow .nm{width:210px}   /* 최종 결과 이름 칸 (긴 이름은 16px 로 줄어듦) */
@@ -2710,7 +2705,6 @@ function act(a,src){if(a&&a.startsWith('char:')){pickChar(a.slice(5));return;}
   case 'home2':askLeave();break;
   case 'enter':enterRoom('player');break;
   case 'watch':enterRoom('spectator');break;
-  case 'pick':if(typeof initLocalRoom==='function')initLocalRoom();break;   /* 혼자 연습은 core/test.js 가 있을 때만 메뉴에 나타남 */
   case 'fs':try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}break;
   case 'settings':openSettings();break;
   case 'back':closeSettings();break;
@@ -3100,48 +3094,6 @@ applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();   /* 오
 setInterval(()=>{$('netst').textContent=NET.on?(NET.role==='spectator'?'관전 중':'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */
 setInterval(()=>{const on=['char','lobby','game'].includes(screen)&&!!(NET.on||isLocal());if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);
-/* [임시 테스트] 다음 게임으로 넘기기 (행사 전에 이 블록 삭제): 게임 화면 왼쪽 위 버튼 (방장 · 혼자 연습만 보임) → 지금 점수로 이 판을 끝내고 바로 다음 게임 (마지막 게임이면 최종 결과) */
-(function(){
-  const b=document.createElement('b');b.id='tNext';b.className='hbtn';b.textContent='다음 게임 ▶';b.hidden=true;
-  b.style.cssText='position:absolute;left:12px;top:30px;z-index:5';document.getElementById('scr-game').appendChild(b);
-  b.addEventListener('click',()=>{AU.init();if(!(GAME&&GAME.host&&MATCH)||GAME.fin)return;GAME.fin=1;AU.sfx('ok');finishHost();});
-  setInterval(()=>{const on=screen==='game'&&!!(GAME&&GAME.host&&MATCH)&&!isSpec();   /* 관전 화면에는 안 보임 */if(b.hidden===on)b.hidden=!on;},250);
-})();
-
-/* ┌─────────────────────────────────────────────────────────
-   │ 테스트 기능 (언제든 삭제 가능) — 이 파일을 빼고 빌드하면 아래 기능이 모두 사라집니다
-   │   python3 build.py --release   → 이 파일 없이 빌드
-   │ 1) 혼자 연습: 서버 없이 이 기기에서 AI 3명과 대기방·게임 진행 (메인 메뉴 버튼은 없앰 · 콘솔에서 initLocalRoom())
-   │ 2) 오프라인 방 테스트: 주소 뒤에 ?fakert=1 → Supabase 대신 같은 브라우저의 탭끼리 연결 (localhost로 열어야 함)
-   │ ※ 실제 행사에서 혼자 하기는 "대기방 만들기 → 혼자 시작"(빈 자리 AI)으로 본 게임 안에서 됩니다
-   └───────────────────────────────────────────────────────── */
-/* 메인 메뉴의 "혼자 연습 (테스트)" 버튼은 없앰 (v1.7) — initLocalRoom() 은 콘솔에서만 */
-function initLocalRoom(){if(!needName())return;NET.close();LOBBY={local:true,cd:0,slots:[{id:'local',name:CFG.name,ready:false,bot:false,ch:null},null,null,null]};openChar();}   /* 캐릭터 선택창 → 대기방 · START 누르면 AI 3명과 시작 */
-/* 오프라인 방 테스트용 가짜 Realtime (?fakert=1): Supabase 채널과 같은 모양의 함수만 흉내 — 같은 브라우저의 탭끼리 BroadcastChannel로 주고받음 */
-if(new URLSearchParams(location.search).get('fakert')){
-  const bc=new BroadcastChannel('kyb-fake-rt'),chans=new Set();
-  bc.onmessage=({data:m})=>{for(const c of chans)if(c.topic===m.topic&&c.joined)c._recv(m);};
-  class FakeCh{
-    constructor(topic,opts){this.topic=topic;this.key=opts&&opts.config&&opts.config.presence?opts.config.presence.key:null;this.h=[];this.peers={};this.me=null;this.joined=false;chans.add(this);}
-    on(type,f,cb){this.h.push({type,f,cb});return this;}
-    subscribe(cb){setTimeout(()=>{this.joined=true;cb&&cb('SUBSCRIBED');this._ask();},30);
-      this.beat=setInterval(()=>{if(this.me)bc.postMessage({k:'p',topic:this.topic,key:this.key,meta:this.me});const n=Date.now();let ch=false;
-        for(const k in this.peers)if(n-this.peers[k].at>12000){delete this.peers[k];ch=true;}if(ch)this._sync();},400);return this;}
-    _ask(){bc.postMessage({k:'ask',topic:this.topic});}
-    track(meta){this.me=meta;bc.postMessage({k:'p',topic:this.topic,key:this.key,meta});setTimeout(()=>this._sync(),250);return Promise.resolve('ok');}
-    presenceState(){const s={};for(const k in this.peers)s[k]=[this.peers[k].meta];if(this.me&&this.key)s[this.key]=[this.me];return s;}
-    _sync(){this.h.filter(x=>x.type==='presence').forEach(x=>x.cb({}));}
-    _recv(m){if(m.k==='p'){const had=!!this.peers[m.key];this.peers[m.key]={meta:m.meta,at:Date.now()};if(!had)this._sync();}
-      else if(m.k==='leave'){if(this.peers[m.key]){delete this.peers[m.key];this._sync();}}
-      else if(m.k==='ask'){if(this.me)bc.postMessage({k:'p',topic:this.topic,key:this.key,meta:this.me});}
-      else if(m.k==='b')this.h.filter(x=>x.type==='broadcast'&&x.f.event===m.event).forEach(x=>x.cb({payload:m.payload}));}
-    send(o){bc.postMessage({k:'b',topic:this.topic,event:o.event,payload:o.payload});return Promise.resolve('ok');}
-    httpSend(event,payload){bc.postMessage({k:'b',topic:this.topic,event,payload});return Promise.resolve({success:true});}
-    unsubscribe(){if(this.key)bc.postMessage({k:'leave',topic:this.topic,key:this.key});this.joined=false;clearInterval(this.beat);chans.delete(this);return Promise.resolve('ok');}
-  }
-  window.__FAKE_RT={channel:(t,o)=>new FakeCh(t,o),removeChannel:c=>{try{c.unsubscribe();}catch(e){}}};
-  addEventListener('beforeunload',()=>{for(const c of chans)c.unsubscribe();});
-}
 </script>
 </body>
 </html>

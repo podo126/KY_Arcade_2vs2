@@ -231,7 +231,6 @@ function act(a,src){if(a&&a.startsWith('char:')){pickChar(a.slice(5));return;}
   case 'home2':askLeave();break;
   case 'enter':enterRoom('player');break;
   case 'watch':enterRoom('spectator');break;
-  case 'pick':if(typeof initLocalRoom==='function')initLocalRoom();break;   /* 혼자 연습은 core/test.js 가 있을 때만 메뉴에 나타남 */
   case 'fs':try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}break;
   case 'settings':openSettings();break;
   case 'back':closeSettings();break;
@@ -621,10 +620,3 @@ applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();   /* 오
 setInterval(()=>{$('netst').textContent=NET.on?(NET.role==='spectator'?'관전 중':'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */
 setInterval(()=>{const on=['char','lobby','game'].includes(screen)&&!!(NET.on||isLocal());if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);
-/* [임시 테스트] 다음 게임으로 넘기기 (행사 전에 이 블록 삭제): 게임 화면 왼쪽 위 버튼 (방장 · 혼자 연습만 보임) → 지금 점수로 이 판을 끝내고 바로 다음 게임 (마지막 게임이면 최종 결과) */
-(function(){
-  const b=document.createElement('b');b.id='tNext';b.className='hbtn';b.textContent='다음 게임 ▶';b.hidden=true;
-  b.style.cssText='position:absolute;left:12px;top:30px;z-index:5';document.getElementById('scr-game').appendChild(b);
-  b.addEventListener('click',()=>{AU.init();if(!(GAME&&GAME.host&&MATCH)||GAME.fin)return;GAME.fin=1;AU.sfx('ok');finishHost();});
-  setInterval(()=>{const on=screen==='game'&&!!(GAME&&GAME.host&&MATCH)&&!isSpec();   /* 관전 화면에는 안 보임 */if(b.hidden===on)b.hidden=!on;},250);
-})();
