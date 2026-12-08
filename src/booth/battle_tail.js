@@ -24,7 +24,7 @@ function batMake(gid,seed,o){const B={gid,rng:batRng(seed),f:0,started:false,own
 /* 설명창 기믹 그림 (부스 도트 그대로 → 그림 주소) */
 const BAT_IC={bag:()=>dgBagImg('숙제','norm',false),drop:()=>dgBagImg('긴급','drop',false),zig:()=>dgBagImg('카톡','zig',false),big:()=>dgBagImg('야근','norm',true),
   snack:()=>CHI.bit0,soju:()=>dgImg('soju'),umb:()=>dgSpr().umb.r,storm:()=>dgImg('cloud_dark'),
-  yk:()=>CHI.ykL,gold:()=>wkVar('gold'),fake:()=>wkVar('fake'),clock:()=>wkClock(),btn:()=>dnBtnSpr().a.r,btnD:()=>dnBtnSpr().d.r,onion:()=>spBald()};
+  yk:()=>CHI.ykL,gold:()=>wkVar('gold'),fake:()=>wkVar('fake'),clock:()=>wkClock(),btn:()=>dnBtnSpr().a.r,btnD:()=>dnBtnSpr().d.r,heart:()=>emoSpr('heart'),note:()=>emoSpr('note'),onion:()=>spBald()};
 const BAT_ICU={};
 function batIcon(n){if(BAT_ICU[n])return BAT_ICU[n];try{const im=BAT_IC[n]&&BAT_IC[n]();if(!im||!im.width)return null;const c=mkCanvas(im.width,im.height);c.getContext('2d').drawImage(im,0,0);return BAT_ICU[n]={u:c.toDataURL(),w:im.width,h:im.height};}catch(e){return null;}}   /* {u 그림 주소, w · h 도트 크기} */
 /* 003 시간: 내 게임은 곡 시계(0.1ms 단위로 맞춤), AI 는 프레임 시계 → 기록해서 다른 기기도 같은 값으로 재생 */

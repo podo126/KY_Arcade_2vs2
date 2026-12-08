@@ -124,7 +124,7 @@ function boothDraw(gx,S,pd,me,f){const P=pd;if(!S||!GAME)return;cdBanner(S);P.hi
 /* 작은 칸 하나: 이름 띠 · 게임 · 점수 · 상태 */
 function btCard(P,S,i,key,x,y,w,band,f,bare){const s=GAME.slots[i]||{},gh=Math.round(w*BOOTH.H/BOOTH.W),st=btSt(S,i);
   R(x,y,w,band,MAP.ink);R(x,y+band-2,w,2,PCOL[i]);K(btName(s.name,w-6),x+w/2,y+(band-16)/2-1,PCOL[i],'center',8);
-  const B=P.E[i];if(B){btBlit(P,key,B,x,y+band,w,gh);if(BOOTH.out(B))R(x,y+band,w,gh,'rgba(4,10,20,.6)');}else R(x,y+band,w,gh,'#000');
+  const B=P.E[i];if(B){btBlit(P,key,B,x,y+band,w,gh);if(BOOTH.out(B)||bare&&st&&S.ph!=='end')R(x,y+band,w,gh,'rgba(4,10,20,.6)');}else R(x,y+band,w,gh,'#000');   /* 관전 칸: 먼저 끝난 사람(완주 · 목숨 소진 · 연결 끊김)은 어둡게 → 아직 하는 사람에게 집중 */
   if(bare)return;   /* 관전 칸은 순위 · 점수를 따로 그림 */
   txt(String(S.ps?(S.ps[i]|0).toLocaleString():0),x+w/2,y+band+gh+3,'#fff','center',8);
   if(st)K(st==='off'?'연결 끊김':'FINISH',x+w/2,y+band+gh+20,st==='off'?'#ff8a8a':'#fff419','center',8);}
@@ -176,9 +176,9 @@ const BT_INFO={
     gim:[{ic:'btn',n:'판정',d:'PERFECT → GREAT → COOL · 못 끝내면 MISS'},
       {ic:'btnD',n:'틀리면',d:'처음부터 다시 · 2번 이상 틀리면 BAD'},
       {n:'CHANCE',d:'8마디마다 · 커맨드 1개 더 · 점수 2배'},
-      {n:'FREE STYLE',d:'아무 버튼이나 연타 = 보너스'},
+      {ic:'note',n:'FREE STYLE',d:'아무 버튼이나 연타 = 보너스'},
       {n:'FINISH',d:'마지막 마디 · PERFECT/GREAT 면 +5000'},
-      {n:'하트',d:'MISS · BAD 에 줄고 맞게 누르면 참'}],
+      {ic:'heart',n:'하트',d:'MISS · BAD 에 줄고 맞게 누르면 참'}],
     hint:'<span class="kk">Z</span><span class="kk">X</span><span class="kk">C</span><span class="kk">V</span> 커맨드를 순서대로'},
   grow:{title:'기묘한 양파실험',same:false,win:'30초 동안 귀를 가장 높이! (점수 = 높이)',ctrl:['<b>Z X</b> 번갈아 연타!','같은 버튼만 누르면 무효'],
     tip:['1초에 14번 이상이면 1.5배','마지막 10초 2배'],
