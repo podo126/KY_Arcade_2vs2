@@ -454,13 +454,13 @@ function startView(gid,slots){GDEF=gdef(gid);GAME={host:false,slots,gid:GDEF.id,
 /* 설명창: 플레이어 = [게임 방법 | 기믹] 두 칸 한 화면 (왼쪽 큰 화면은 연습 게임) · 관전(큰 화면) = 페이지로 나눠 크게 (진행 제어 [◀ 설명] [설명 ▶] 로 넘김) */
 let INTRO_PG=0,INTRO_N=1;
 function showIntro(){GAME.introAt=performance.now();$('intro').hidden=false;document.body.classList.add('intro');INTRO_PG=0;renderIntro();
-  $('introF').innerHTML=isSpec()?`진행 제어 <b class="ctl-i">${CTL_SVG.go}</b> 를 누르면 3초 뒤 시작`:GAME.host?'<b>START</b>(Enter)를 누르면 3초 뒤 본게임 시작':'방장 · 진행자가 시작하면 3초 뒤 본게임';}
+  $('introF').innerHTML=isSpec()?`진행 제어 <b class="ctl-i">${CTL_SVG.go}</b> 를 누르면 3초 뒤 시작`:GAME.host&&!NET.members.some(m=>m.role==='spectator')?'<b>START</b>(Enter)를 누르면 3초 뒤 본게임 시작':'진행자가 시작하면 3초 뒤 본게임';}
 function renderIntro(){if(!GAME||!GDEF)return;const M=GAME.match,G=GDEF,P=howParts(G),spec=isSpec(),
-    head=`<h3 class="ol">${esc(G.title)}</h3>`+(M?`<div class="intro-m">게임 ${M.i+1} / ${M.n}${spec?'':' · 연습 시간'}</div>`:'');
-  const per=4,gn=Math.ceil(P.gim.length/per);
+    head=`<div class="intro-h"><h3 class="ol">${esc(G.title)}</h3>`+(M?`<span class="intro-m">게임 ${M.i+1} / ${M.n}${spec?'':' · 연습 시간'}</span>`:'')+'</div>';
+  const per=6,gn=Math.ceil(P.gim.length/per);
   if(!spec){const k=Math.max(0,Math.min(gn-1,INTRO_PG-1)),dots=gn>1?`<span class="gdots">${Array.from({length:gn},(_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</span>`:'';   /* 기믹 칸: 관전 진행 제어가 넘긴 페이지에 맞춤 (자동으로 넘기지 않음 · 버튼은 연습 게임에 씀) */
-    $('introBody').innerHTML=head+`<div class="intro-cols"><div class="ic-l">${P.how}</div>`+(gn?`<div class="ic-r"><div class="hw"><b>기믹${gn>1?` ${k+1} / ${gn}`:''}</b>${dots}<ul class="gml">${P.gim.slice(k*per,k*per+per).join('')}</ul></div></div>`:'')+'</div>';return;}
-  const pages=[P.how];for(let i=0;i<P.gim.length;i+=per)pages.push(`<div class="hw"><b>기믹${P.gim.length>per?` ${i/per+1} / ${Math.ceil(P.gim.length/per)}`:''}</b><ul class="gml">${P.gim.slice(i,i+per).join('')}</ul></div>`);
+    $('introBody').innerHTML=head+`<div class="intro-cols"><div class="ic-l">${P.how}</div>`+(gn?`<div class="ic-r"><div class="hw"><b>기믹${gn>1?` ${k+1} / ${gn}`:''}</b>${dots}<ul class="gml">${P.gim.slice(k*per,k*per+per).join('')}</ul></div></div>`:'')+'</div>';return;}   /* 기믹이 6개 이하면 한 번에 다 보임 */
+  const pages=[P.how];for(let i=0;i<P.gim.length;i+=per)pages.push(`<div class="hw"><b>기믹${P.gim.length>per?` ${i/per+1} / ${Math.ceil(P.gim.length/per)}`:''}</b><ul class="gml grid">${P.gim.slice(i,i+per).join('')}</ul></div>`);
   INTRO_N=pages.length;INTRO_PG=clamp(INTRO_PG,0,INTRO_N-1);
   $('introBody').innerHTML=head+`<div class="intro-page">${pages[INTRO_PG]}</div>`+(INTRO_N>1?`<div class="intro-pg">${pages.map((_,i)=>`<i class="${i===INTRO_PG?'on':''}"></i>`).join('')}<span>${INTRO_PG+1} / ${INTRO_N}  ·  ${INTRO_PG?'기믹':'게임 방법'}</span></div>`:'');
   CTL_KEY='';renderCtl();}
@@ -494,15 +494,17 @@ function showAcc(){const G=GAME&&GAME.gresG;if(!G||GAME.gacc)return;GAME.gacc=1;
     /* 누적 순위로 자리 바꾸기 (미끄러지듯) */
     const top=new Map(rows.map(r=>[r,r.getBoundingClientRect().top])),pl=placePts(G.tot),order=rows.slice().sort((a,b)=>G.tot[+b.dataset.i]-G.tot[+a.dataset.i]||(+a.dataset.i)-(+b.dataset.i));
     order.forEach(r=>{const i=+r.dataset.i,rk=5-pl[i];box.appendChild(r);r.querySelector('.rk').textContent=rk;r.classList.toggle('win',rk===1&&G.tot[i]>0);});
-    order.forEach(r=>{const d=top.get(r)-r.getBoundingClientRect().top;r.style.transition='none';r.style.transform=`translateY(${d}px)`;});void box.offsetWidth;
+    const zk=box.getBoundingClientRect().height/(box.offsetHeight||1)||1;   /* 관전 화면은 결과창을 키워서 보여 줌 → 화면 거리를 칸 거리로 */
+    order.forEach(r=>{const d=(top.get(r)-r.getBoundingClientRect().top)/zk;r.style.transition='none';r.style.transform=`translateY(${d}px)`;});void box.offsetWidth;
     order.forEach(r=>{r.style.transition='transform .7s cubic-bezier(.2,.8,.3,1.1)';r.style.transform='';});AU.sfx('ok');})();}
 /* 게임 설명: [조작] [기믹] [승리조건] 세 칸만, 한눈에 */
 /* 설명 내용: how = 조작 · 승리조건 · 주의 / gim = 기믹 한 줄씩 (그림 + 이름 + 하는 일) */
-function howParts(G){const cau=(G.same===false?[]:['어떤 쿵야를 골라도 <b>히트박스 · 능력은 모두 같아요</b>']).concat(G.caution||[]),
-    li=a=>a.map(t=>`<li>${t}</li>`).join(''),ic=n=>{const I=n&&typeof BOOTH!=='undefined'&&BOOTH.icon?BOOTH.icon(n):null;if(!I)return'';   /* 도트 그림: 칸에 맞춰 정수배로 키움 (칸보다 크면 줄임) */
+function howParts(G){const cau=(G.same===false?[]:['어떤 쿵야든 능력은 같아요']).concat(G.caution||[]),
+    chips=a=>a.map(t=>`<span class="chip">${t}</span>`).join(''),row=(lb,c,body)=>`<div class="hr ${c}"><b class="hl">${lb}</b><div class="hb">${body}</div></div>`,
+    ic=n=>{const I=n&&typeof BOOTH!=='undefined'&&BOOTH.icon?BOOTH.icon(n):null;if(!I)return'';   /* 도트 그림: 칸에 맞춰 정수배로 키움 (칸보다 크면 줄임) */
       const[bw,bh,mx]=isSpec()?[84,76,5]:[34,30,2],f=Math.min(bw/I.w,bh/I.h),k=f>=1?Math.min(mx,Math.floor(f)):f;return`<img src="${I.u}" style="width:${Math.round(I.w*k)}px;height:${Math.round(I.h*k)}px" alt="">`;};
-  return{how:`<div class="hw"><b>조작</b><ul>${li(G.ctrl||[])}</ul></div><div class="hw"><b>승리조건</b><p>${G.win||''}</p></div>`+(cau.length?`<div class="hw"><b>주의</b><ul>${li(cau)}</ul></div>`:''),
-    gim:(G.gim||[]).map(x=>`<li class="gm"><span class="gi">${ic(x.ic)}</span><span class="gt"><b>${x.n}</b> ${x.d}</span></li>`)};}
+  return{how:row('목표','goal',G.win||'')+row('조작','ctl',chips(G.ctrl||[]))+((G.tip||[]).length?row('점수 UP','tip',chips(G.tip)):'')+(cau.length?row('주의','cau',chips(cau)):''),
+    gim:(G.gim||[]).map(x=>`<li class="gm"><span class="gi">${ic(x.ic)}</span><span class="gt"><b>${x.n}</b><i>${x.d}</i></span></li>`)};}
 function sendFull(){if(GAME&&GAME.host&&!GAME.local)NET.send({t:'F',F:GDEF.full?GAME.sim.full():null,slots:GAME.slots,gid:GAME.gid,M:GAME.match});}
 function myIndex(){if(!GAME)return-1;return GAME.slots.findIndex(s=>(s.human||!s.bot)&&(GAME.local?s.id==='local':s.id===NET.id));}
 /* 관전 시점: 관전자는 ←→ (패드 · 화면 위 ◀▶ · 게임 화면 탭 · 숫자 1~4)로 볼 플레이어를 바꿈
@@ -545,7 +547,7 @@ const CTL_SVG=(()=>{const P=b=>`<svg viewBox="0 0 12 12" width="24" height="24" 
 const CTL_NAME={acc:'누적 점수 ▶',resume:'이어서 진행 ▶',pp:'◀ 설명',np:'설명 ▶',start:'게임 시작',go:'게임 시작 ▶',end:'이 판 끝내기',restart:'이 판 다시',lobby:'대기방으로',next:'다음 게임 ▶',last:'최종 결과 ▶'};
 const ctlOn=()=>NET.on&&NET.role==='spectator'&&['lobby','game','result'].includes(screen);
 function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return['start'];if(screen==='result')return['lobby'];if(!GAME)return['lobby'];
-  if(GAME.gresAt)return[GAME.gacc?(GAME.gresLast?'last':'next'):'acc','restart','lobby'];return(GAME.intro>0?['go'].concat(INTRO_N>1?['pp','np']:[]):LASTS&&LASTS.pz&&!LASTS.pzc?['resume']:[]).concat(['end','restart','lobby']);}
+  if(GAME.gresAt)return[GAME.gacc?(GAME.gresLast?'last':'next'):'acc','restart','lobby'];return(GAME.intro>0?['go'].concat(INTRO_N>1?['pp','np']:[]):LASTS&&LASTS.pz&&!LASTS.pzc?['resume']:[]).concat(['restart','lobby']);}   /* [이 판 끝내기] 버튼은 없앰 (판은 시간이 다 되면 끝남) */
 let CTL_KEY='',CTL_ASK='',CTL_AT=0;
 function renderCtl(){const L=ctlList(),k=L.join(),box=$('ctl');box.hidden=!L.length;if(k===CTL_KEY)return;const cur=btns()[sel],ca=cur&&cur.dataset.act;CTL_KEY=k;
   $('ctlBtns').innerHTML=L.map(c=>`<div class="btn fr-item tb ic${c==='go'||c==='start'||c==='next'||c==='last'||c==='resume'||c==='acc'?' pri':''}" data-act="ctl:${c}" title="${CTL_NAME[c]}">${CTL_SVG[c]||CTL_NAME[c]}</div>`).join('');
@@ -614,7 +616,7 @@ function finalResult(){const tot=totals(MATCH.res),{first}=standings(MATCH.res),
 /* 최종 결과 연출: ① 누적 점수 공개(아이디는 ???, 1P~4P 순서, 점수가 올라감) → ② 두구두구두구… → ③ 짜잔! 순위대로 자리를 바꾸며 아이디 공개
    (모든 기기가 같은 시간표로 · 순위 공개 뒤 방장 START 또는 진행 제어 [대기방으로] → 대기방) */
 let FIN_T=[];const FIN_H=82;
-function showFinal(F){AU.bgm(false);show('result');FIN_T.forEach(clearTimeout);FIN_T=[];RES_AT=0;const fx=$('resFx');fx.hidden=true;fx.className='';
+function showFinal(F){AU.bgm(false);show('result');{const h=document.querySelector('#scr-result [data-act=home]');if(h)h.parentElement.style.display=NET.on&&NET.role==='spectator'?'none':'';}   /* 관전 PC(방장)는 메인으로 버튼 없음 (실수로 나가면 방장이 바뀜) · 대기방은 진행 제어로 */FIN_T.forEach(clearTimeout);FIN_T=[];RES_AT=0;const fx=$('resFx');fx.hidden=true;fx.className='';
   $('resTitle').textContent='최종 점수';$('resGame').textContent=`미니게임 ${F.games.length}판 누적 점수`;$('resPs').innerHTML='';$('resNote').innerHTML='&nbsp;';
   const box=$('resBox');box.classList.add('fin');box.style.height=(4*FIN_H-8)+'px';
   box.innerHTML=[0,1,2,3].map(i=>`<div class="rrow" id="fr${i}" style="transform:translateY(${i*FIN_H}px)"><b class="rk" style="color:${PCOL[i]}">${i+1}P</b><i class="sw" style="background:${PCOL[i]}"></i><span class="ci">${charImg(F.slots[i].ch,1)}</span><span class="nm hid">? ? ?</span>`+
@@ -666,5 +668,5 @@ setInterval(()=>{const on=['char','lobby','game'].includes(screen)&&!!(NET.on||i
   const b=document.createElement('b');b.id='tNext';b.className='hbtn';b.textContent='다음 게임 ▶';b.hidden=true;
   b.style.cssText='position:absolute;left:12px;top:30px;z-index:5';document.getElementById('scr-game').appendChild(b);
   b.addEventListener('click',()=>{AU.init();if(!(GAME&&GAME.host&&MATCH)||GAME.fin)return;GAME.fin=1;AU.sfx('ok');finishHost();});
-  setInterval(()=>{const on=screen==='game'&&!!(GAME&&GAME.host&&MATCH);if(b.hidden===on)b.hidden=!on;},250);
+  setInterval(()=>{const on=screen==='game'&&!!(GAME&&GAME.host&&MATCH)&&!isSpec();   /* 관전 화면에는 안 보임 */if(b.hidden===on)b.hidden=!on;},250);
 })();

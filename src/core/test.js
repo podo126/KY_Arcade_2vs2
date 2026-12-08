@@ -1,14 +1,11 @@
 /* ┌─────────────────────────────────────────────────────────
    │ 테스트 기능 (언제든 삭제 가능) — 이 파일을 빼고 빌드하면 아래 기능이 모두 사라집니다
    │   python3 build.py --release   → 이 파일 없이 빌드
-   │ 1) 혼자 연습: 서버 없이 이 기기에서 AI 3명과 대기방·게임 진행 (메인 메뉴에 버튼 추가)
+   │ 1) 혼자 연습: 서버 없이 이 기기에서 AI 3명과 대기방·게임 진행 (메인 메뉴 버튼은 없앰 · 콘솔에서 initLocalRoom())
    │ 2) 오프라인 방 테스트: 주소 뒤에 ?fakert=1 → Supabase 대신 같은 브라우저의 탭끼리 연결 (localhost로 열어야 함)
    │ ※ 실제 행사에서 혼자 하기는 "대기방 만들기 → 혼자 시작"(빈 자리 AI)으로 본 게임 안에서 됩니다
    └───────────────────────────────────────────────────────── */
-(function(){
-  const menu=document.querySelector('#scr-main .menu'),at=menu&&menu.querySelector('[data-act="settings"]');
-  if(at){const b=document.createElement('div');b.className='btn fr-item';b.dataset.act='pick';b.textContent='혼자 연습 (테스트)';menu.insertBefore(b,at);}
-})();
+/* 메인 메뉴의 "혼자 연습 (테스트)" 버튼은 없앰 (v1.7) — initLocalRoom() 은 콘솔에서만 */
 function initLocalRoom(){if(!needName())return;NET.close();LOBBY={local:true,cd:0,slots:[{id:'local',name:CFG.name,ready:false,bot:false,ch:null},null,null,null]};openChar();}   /* 캐릭터 선택창 → 대기방 · START 누르면 AI 3명과 시작 */
 /* 오프라인 방 테스트용 가짜 Realtime (?fakert=1): Supabase 채널과 같은 모양의 함수만 흉내 — 같은 브라우저의 탭끼리 BroadcastChannel로 주고받음 */
 if(new URLSearchParams(location.search).get('fakert')){

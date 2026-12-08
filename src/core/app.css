@@ -383,3 +383,22 @@ body:not(.specwide) #introBody .gml{margin-top:4px}
 body.specwide[data-scr=game] #ctl{flex-direction:row-reverse}body.specwide[data-scr=game] #ctlLbl{text-align:right}
 .ctl-i{display:inline-block;vertical-align:middle;background:var(--yellow);color:#000;padding:2px 10px}.ctl-i svg{width:16px;height:16px;display:block}
 #intro .intro-f b.ctl-i,#gres .intro-f b.ctl-i,b.ctl-i{color:#000;margin:0 2px}
+
+/* v1.7: 진행 제어는 아이콘 버튼만 (옆 글자 · '진행 제어' 머리말 없음) · 관전 결과창 = 플레이어 결과창과 같은 구성을 큰 화면에 맞춰 키움 */
+#ctlLbl,#ctl .ctl-cap{display:none!important}
+body.specwide .gres-in{transform:scale(1.3);transform-origin:center}
+/* v1.7 설명창 단순화: 머리(게임 이름 · 게임 n/N 한 줄) · [목표][조작][점수 UP][주의] 줄 + 칩 · 기믹 = 그림 + 이름 + 한 줄 (관전은 2×3 카드) */
+#intro{word-break:keep-all;overflow-wrap:break-word}
+.intro-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}.intro-h h3{margin:0!important}.intro-h .intro-m{margin:0;text-align:right}
+.hr{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px}.hl{flex:none;background:var(--yellow);color:#000;font-size:16px;padding:1px 10px;clip-path:var(--cut)}
+.hr.goal .hl{background:#ff8a3d}.hr.tip .hl{background:#7fe0ff}.hr.cau .hl{background:#ff8a8a}
+.hb{display:flex;flex-wrap:wrap;gap:6px;min-width:0;font-size:16px;line-height:1.6}.hr.goal .hb{color:var(--yellow)}
+.chip{background:rgba(255,255,255,.08);padding:0 8px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}.chip b{color:var(--yellow)}
+#introBody .gml li.gm{align-items:center}.gml .gt{display:flex;flex-direction:column;min-width:0}.gml .gt b{margin:0}.gml .gt i{font-style:normal;color:#fff}
+body:not(.specwide) .ic-l .hr{flex-direction:column;gap:4px}body:not(.specwide) #introBody .gml li.gm{margin:0 0 8px;font-size:16px;line-height:1.5}
+body.specwide .hl{font-size:32px;padding:2px 14px;min-width:150px;text-align:center}body.specwide .hb{font-size:32px;gap:12px;line-height:1.5}body.specwide .hr{gap:20px;margin:0 0 22px;align-items:center}
+body.specwide .chip{padding:2px 14px}
+body.specwide .gml.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
+body.specwide #introBody .gml.grid li.gm{margin:0;background:rgba(255,255,255,.06);padding:10px 14px;min-height:118px;box-sizing:border-box;clip-path:var(--cut)}
+body.specwide .gml .gt b{font-size:32px}body.specwide .gml .gt i{font-size:32px;line-height:1.35}
+body.specwide .intro-page>.hw>b{display:none}   /* 관전 기믹 페이지: "기믹" 머리말 대신 아래 페이지 표시 */
