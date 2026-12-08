@@ -134,7 +134,7 @@ const DIFF_TABLE={
     // bossTaps 대왕 양파쿵야를 쓰러뜨리는 연타 수 · bossSec 대왕 양파쿵야 제한 시간(초, 못 잡으면 점수 없이 도망)
     // centerWin 가운데 냄비: 노랑(Z)+초록(X)을 이 프레임 안에 함께 누르면 인정 (60=1초)
     // 이벤트 시점(25초 러시 · 50초 보스)은 제한 시간에 맞춰 같은 비율로 조정됨
-  dance:{bpm:100, turns:24, a0:2, a1:5, win:1.8, drain:.45},   // 003 쿵야 온 더 스테이지 (v1.7: 곡 빠르기 그대로 · 판정 넓게 · 최대 버튼 6→5 · 에너지 덜 깎임)
+  dance:{bpm:100, turns:24, a0:2, a1:5, win:1.8, drain:.45},   // 003 집 보내줘 댄스 (v1.7: 곡 빠르기 그대로 · 판정 넓게 · 최대 버튼 6→5 · 에너지 덜 깎임)
     // bpm 곡 빠르기 · turns 커맨드 마디 수(마지막 = FINISH) · a0→a1 버튼 개수(처음→끝, 4마디마다 +1 보너스 마디)
     // win 판정 폭 배율(클수록 너그러움) · drain MISS·BAD 에너지 감소 배율
   grow:{time:30, badEvery:6, badLen:3, badPush:1.15, tapPower:1, shrink:1.2, fever:14},   // 004 기묘한 양파실험
@@ -154,7 +154,7 @@ function GV(game,key,demo){return demo?0:DV(game,key);}
    │ · 장부: ScoreBook 이 한 판 점수를 가짐 (1인 전용)
    └───────────────────────────────────────────────────────── */
 const SCORE_REF=20000;
-const SCORE_MUL={dodge:.5, whack:1, dance:.25, grow:80};   // 001 할 일 피하기 · 002 스트레스 뿅망치 · 003 쿵야 온 더 스테이지 · 004 기묘한 양파실험(귀 성장값 1 = 80점)
+const SCORE_MUL={dodge:.5, whack:1, dance:.25, grow:80};   // 001 할 일 피하기 · 002 스트레스 뿅망치 · 003 집 보내줘 댄스 · 004 기묘한 양파실험(귀 성장값 1 = 80점)
 const scoreUnit=n=>Math.floor(n/10)*10;
 class ScoreBook{
   constructor(game){this.game=game;this.mul=SCORE_MUL[game]??1;this.v=0;this.r=0;}
@@ -702,7 +702,7 @@ class Dodge{
 
 /* ===== games/dance.js ===== */
 /* ┌─────────────────────────────────────────────────────────
-   │ 게임 003 · 쿵야 온 더 스테이지  (커맨드 입력 리듬 게임 · 기록 갱신형)
+   │ 게임 003 · 집 보내줘 댄스  (커맨드 입력 리듬 게임 · 기록 갱신형)
    │ 클래스: Dance   화면: 224x288 (세로)
    │ 한 마디마다 색 버튼 커맨드(노랑·초록·파랑·빨강)가 뜸 → 게이지가 차기 전에 순서대로 누름
    │  · 판정: PERFECT / GREAT / COOL / BAD / MISS  (게이지가 얼마나 찼을 때 끝냈는지로 결정, 다 못 넣었으면 MISS)
@@ -1277,7 +1277,7 @@ class Whack{
       this.fx.push({t:0,x:112,y:120,txt:'격파! +'+b,c:'#fff419',kr:1,big:1});this.burst(112,190,['#fff419','#ff9020','#58c040','#ffffff'],30);}}
   whack(i){const h=this.holes[i],bc=i===2?'#ffffff':HELP_BCOL[WK_BTN[i]];this.api.sfx('swing');
     this.J.ring(h.x,h.y0+13,bc,14,10,9);this.J.spark(h.x,h.y0+6,[bc,'#ffffff'],4,{a0:-Math.PI/2,spread:1.6,v:1.8,up:.6});   /* 버튼 입력: 냄비 앞 버튼에서 도트 고리 + 불똥 */
-    if(!h.k||h.hit||h.y<.35){this.combo=0;this.fx.push({t:0,x:h.x,y:h.y0-24,txt:'헛방',c:'#c0c8d8',kr:1});this.J.spark(h.x,h.y0-8,['#8692a0','#c0c8d8'],5,{v:1.2,up:.4,g:.05});return;}
+    if(!h.k||h.hit||h.y<.35){this.combo=0;this.add(-50);this.fx.push({t:0,x:h.x,y:h.y0-24,txt:'헛방 -50',c:'#ff8080',kr:1});   /* 헛방 = -50점 (0점 아래로는 안 내려감) */this.J.spark(h.x,h.y0-8,['#8692a0','#c0c8d8'],5,{v:1.2,up:.4,g:.05});return;}
     if(h.k==='fake'){h.hit=1;this.add(-300);this.combo=0;this.stun=30;this.pend={};this.stress=Math.min(100,this.stress+8);this.J.hit(6,8,'#ff3030');this.J.shake(14);this.J.call('bad','가짜였다!',true);this.api.sfx('hit2');
       this.fx.push({t:0,x:h.x,y:h.y0-40,pow:'가짜!',bad:1},{t:0,x:h.x,y:h.y0-70,txt:'-300',c:'#ff5050',big:1});return;}
     h.hit=1;this.combo++;this.hits++;
