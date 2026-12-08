@@ -464,7 +464,7 @@ let INTRO_PG=0,INTRO_N=1;
 function showIntro(){GAME.introAt=performance.now();$('intro').hidden=false;document.body.classList.add('intro');INTRO_PG=0;renderIntro();
   $('introF').innerHTML=isSpec()?'':GAME.host&&!NET.members.some(m=>m.role==='spectator')?'<b>START</b>(Enter)를 누르면 3초 뒤 본게임 시작':'진행자가 시작하면 3초 뒤 본게임';}
 function renderIntro(){if(!GAME||!GDEF)return;const M=GAME.match,G=GDEF,P=howParts(G),spec=isSpec(),
-    head=`<div class="intro-h"><h3 class="ol">${esc(G.title)}</h3>`+(M?`<span class="intro-m">게임 ${M.i+1} / ${M.n}${spec?'':' · 연습 시간'}</span>`:'')+'</div>';
+    head=`<div class="intro-h"><h3 class="ol">${esc(G.title)}</h3>`+(M&&!spec?`<span class="intro-m">연습 시간</span>`:'')+'</div>';
   const per=6,gn=Math.ceil(P.gim.length/per);
   if(!spec){const k=Math.max(0,Math.min(gn-1,INTRO_PG-1)),dots=gn>1?`<span class="gdots">${Array.from({length:gn},(_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</span>`:'';   /* 기믹 칸: 관전 진행 제어가 넘긴 페이지에 맞춤 (자동으로 넘기지 않음 · 버튼은 연습 게임에 씀) */
     $('introBody').innerHTML=head+`<div class="intro-cols"><div class="ic-l">${P.how}</div>`+(gn?`<div class="ic-r"><div class="hw"><b>기믹${gn>1?` ${k+1} / ${gn}`:''}</b>${dots}<ul class="gml">${P.gim.slice(k*per,k*per+per).join('')}</ul></div></div>`:'')+'</div>';return;}   /* 기믹이 6개 이하면 한 번에 다 보임 */
@@ -512,7 +512,7 @@ function howParts(G){const cau=(G.same===false?[]:['모든 쿵야의 히트박�
     ic=n=>{const I=n&&typeof BOOTH!=='undefined'&&BOOTH.icon?BOOTH.icon(n):null;if(!I)return'';   /* 도트 그림: 칸에 맞춰 정수배로 키움 (칸보다 크면 줄임) */
       const[bw,bh,mx]=isSpec()?[84,76,5]:[34,30,2],f=Math.min(bw/I.w,bh/I.h),k=f>=1?Math.min(mx,Math.floor(f)):f;return`<img src="${I.u}" style="width:${Math.round(I.w*k)}px;height:${Math.round(I.h*k)}px" alt="">`;};
   return{how:row('목표','goal',G.win||'')+row('조작','ctl',chips(G.ctrl||[]))+((G.tip||[]).length?row('점수 UP','tip',chips(G.tip)):'')+(cau.length?row('주의','cau',chips(cau)):''),
-    gim:(G.gim||[]).map(x=>`<li class="gm"><span class="gi">${ic(x.ic)}</span><span class="gt"><b>${x.n}</b><i>${x.d}</i></span></li>`)};}
+    gim:(G.gim||[]).map(x=>`<li class="gm${G.gtxt?' tx':''}">${G.gtxt?'':`<span class="gi">${ic(x.ic)}</span>`}<span class="gt"><b>${x.n}</b><i>${x.d}</i></span></li>`)};}
 function sendFull(){if(GAME&&GAME.host&&!GAME.local)NET.send({t:'F',F:GDEF.full?GAME.sim.full():null,slots:GAME.slots,gid:GAME.gid,M:GAME.match});}
 function myIndex(){if(!GAME)return-1;return GAME.slots.findIndex(s=>(s.human||!s.bot)&&(GAME.local?s.id==='local':s.id===NET.id));}
 /* 관전 시점: 관전자는 ←→ (패드 · 화면 위 ◀▶ · 게임 화면 탭 · 숫자 1~4)로 볼 플레이어를 바꿈
@@ -657,7 +657,7 @@ let acc=0,lastT=performance.now(),FR=0;
 function loop(now){requestAnimationFrame(loop);pollPad();if(typeof BOOTH!=='undefined'&&BOOTH.pause)BOOTH.pause(!!(screen==='game'&&GAME&&LASTS&&LASTS.pz));   /* 일시정지: 003 곡 · 곡 시계도 멈춤 */const dt=Math.min(100,now-lastT);lastT=now;lobbyTick();if(screen!=='game'||!GAME)return;
   let S;
   if(GAME.intro>0){   /* 연습 · 설명: 방장 START · 진행 제어를 기다림 · 본게임은 첫 장면에 멈춘 채로 (연습 게임은 부스 게임 그리기에서 따로 돌림) */
-    const S0=GAME.host?GAME.sim.snap(false):viewState();if(S0){LASTS=S0;draw(S0,GAME.host?(GAME.sim.pd||GAME.sim):GAME.pd);updBoard(S0);}else{g.setTransform(CS,0,0,CS,0,0);R(0,0,GW,GH,MAP.ink);}return;}
+    const S0=GAME.host?GAME.sim.snap(false):viewState()||{f:0,ph:'cd',t:CD_F,tm:0,ps:[0,0,0,0],dn:[0,0,0,0],seed:GAME.seed,tag:['','','','']};   /* 설명창 중엔 방장이 화면을 보내지 않음 → 설명창 중에 다시 들어온 기기도 첫 장면 · 연습 게임을 바로 그림 */if(S0){LASTS=S0;draw(S0,GAME.host?(GAME.sim.pd||GAME.sim):GAME.pd);updBoard(S0);}else{g.setTransform(CS,0,0,CS,0,0);R(0,0,GW,GH,MAP.ink);}return;}
   if(GAME.host&&GAME.ended){S=GAME.sim.snap(false);LASTS=S;draw(S,GAME.sim.pd||GAME.sim);updBoard(S);   /* 끝 화면 END_SEC 초 → 결과 점수창 → 확인 버튼 → 다음 게임 */
     if(!GAME.fin&&!GAME.R&&now-GAME.endAt>=END_SEC*1000)gresHost(now);return;}   /* 결과창은 확인 버튼(방장 · 진행 제어)을 누를 때까지 */
   if(GAME.host){if(GAME.pz){acc=0;pzTick(now);}else acc+=dt;while(acc>=1000/60){acc-=1000/60;

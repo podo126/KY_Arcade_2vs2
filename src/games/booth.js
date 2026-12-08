@@ -70,8 +70,8 @@ function btTick(P,S,me){const H=GAME.host?P.host:null;
       if(S.pz)continue;   /* 일시정지: 내 게임 · AI 멈춤 (다시 들어온 기기의 빨리 감기는 그대로) */   /* S.fz: 진행자가 끝낸 판은 그 자리에서 멈춤 */   /* 001: 끝나면 멈춤 (002 · 003 · 004 는 끝 화면 움직임을 이어서) */
       const m=(B.kind==='own'?BOOTH.mask(btHeld()):BOOTH.bot(B))|BOOTH.flags(B),t=BOOTH.clock(B);
       P.L[i][B.f]=m;if(B.gid==='dance')P.T[i][B.f]=t;BOOTH.step(B,m,t);}
-    else{const L=P.L[i],T=P.T[i];let n=0;const lag=L.length-BT.DELAY-B.f,max=lag>60?8:lag>20?3:1;   /* 늦어지면 빨리 감아서 따라잡음 */
-      while(n<max&&B.f<L.length-BT.DELAY&&L[B.f]!=null&&(B.gid!=='dance'||T[B.f]!=null)){BOOTH.step(B,L[B.f],T[B.f]);n++;}
+    else{const L=P.L[i],T=P.T[i];let n=0;const dl=S.dn&&S.dn[i]?0:BT.DELAY,lag=L.length-dl-B.f,max=lag>60?8:lag>20?3:1;   /* 늦어지면 빨리 감아서 따라잡음 · 끝난 자리는 받은 기록 끝까지(목숨 소진 장면까지) 재생 */
+      while(n<max&&B.f<L.length-dl&&L[B.f]!=null&&(B.gid!=='dance'||T[B.f]!=null)){BOOTH.step(B,L[B.f],T[B.f]);n++;}
       btStall(P,B,i);}}
   /* 점수 · 끝 알림 · 입력 기록 보내기 */
   if(++P.sent%BT.SEND)return;
@@ -124,7 +124,7 @@ function boothDraw(gx,S,pd,me,f){const P=pd;if(!S||!GAME)return;cdBanner(S);P.hi
 /* 작은 칸 하나: 이름 띠 · 게임 · 점수 · 상태 */
 function btCard(P,S,i,key,x,y,w,band,f,bare){const s=GAME.slots[i]||{},gh=Math.round(w*BOOTH.H/BOOTH.W),st=btSt(S,i);
   R(x,y,w,band,MAP.ink);R(x,y+band-2,w,2,PCOL[i]);K(btName(s.name,w-6),x+w/2,y+(band-16)/2-1,PCOL[i],'center',8);
-  const B=P.E[i];if(B){btBlit(P,key,B,x,y+band,w,gh);if(BOOTH.out(B)||bare&&st&&S.ph!=='end')R(x,y+band,w,gh,'rgba(4,10,20,.6)');}else R(x,y+band,w,gh,'#000');   /* 관전 칸: 먼저 끝난 사람(완주 · 목숨 소진 · 연결 끊김)은 어둡게 → 아직 하는 사람에게 집중 */
+  const B=P.E[i];if(B){btBlit(P,key,B,x,y+band,w,gh);if(BOOTH.out(B)||st&&S.ph!=='end')R(x,y+band,w,gh,'rgba(4,10,20,.6)');}else R(x,y+band,w,gh,'#000');   /* 관전 칸: 먼저 끝난 사람(완주 · 목숨 소진 · 연결 끊김)은 어둡게 → 아직 하는 사람에게 집중 */
   if(bare)return;   /* 관전 칸은 순위 · 점수를 따로 그림 */
   txt(String(S.ps?(S.ps[i]|0).toLocaleString():0),x+w/2,y+band+gh+3,'#fff','center',8);
   if(st)K(st==='off'?'연결 끊김':'FINISH',x+w/2,y+band+gh+20,st==='off'?'#ff8a8a':'#fff419','center',8);}
@@ -139,7 +139,7 @@ function btPracEnd(P,me){P.prac=null;delete P.cv.big;if(GAME.gid==='dance'){BOOT
 function btSpecDraw(P,S,f){const M=GAME.match,ps=S.ps||[0,0,0,0];
   if(!(GAME.intro>0))K(BT_INFO_T[GAME.gid]||'',8,6,'#fff419','left',8);   /* 설명창 동안은 설명창 제목이 있고, 위 줄은 진행 제어 버튼 자리 */
   {const sec=Math.max(0,Math.ceil((S.tm||0)/60)),tm=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`,warn=S.ph==='play'&&sec<=10&&(f>>4)&1;
-    K((M?`게임 ${M.i+1} / ${M.n}  ·  `:'')+'남은 시간 '+tm,GW/2,250,warn?'#ff8a8a':'#ffffff','center',8);}
+    K((BT_INFO_T[GAME.gid]?BT_INFO_T[GAME.gid]+'  ·  ':'')+'남은 시간 '+tm,GW/2,250,warn?'#ff8a8a':'#ffffff','center',8);}
   for(let i=0;i<4;i++){const c=BT_SPEC,x=c.x+i*(c.w+c.gap),gh=Math.round(c.w*BOOTH.H/BOOTH.W),y=c.y+c.band+gh+4,rk=1+ps.filter(v=>v>(ps[i]|0)).length,st=btSt(S,i);
     btCard(P,S,i,'v'+i,x,c.y,c.w,c.band,f,true);
     R(x,y,c.w,36,MAP.ink);R(x,y,c.w,2,PCOL[i]);
@@ -147,6 +147,7 @@ function btSpecDraw(P,S,f){const M=GAME.match,ps=S.ps||[0,0,0,0];
     if(st){K(st==='off'?'연결 끊김':'FINISH',x+c.w-5,y+2,st==='off'?'#ff8a8a':'#fff419','right',8);txt((ps[i]|0).toLocaleString(),x+c.w-5,y+18,'#ffffff','right',8);}   /* 상태는 칸 안 (맨 아래 줄과 겹치지 않게) */
     else txt((ps[i]|0).toLocaleString(),x+c.w-5,y+12,'#ffffff','right',8);}}
 /* 게임마다 설명
+   gtxt: true = 기믹을 그림 없이 글자로만 (그림이 거의 없는 게임: 003 · 004)
    same: false = "어떤 쿵야를 골라도 히트박스 · 능력은 모두 같아요" 를 넣지 않음 (고른 쿵야가 나오지 않는 게임) · ic = 부스 도트 그림(BOOTH.icon) */
 /* 설명 (짧고 단순하게): win 목표 · ctrl 조작 · tip 점수 UP · caution 주의 / gim 기믹 6개 이하 = 그림 + 이름 + 한 줄 (게임 코드 · 밸런스 표 값 그대로) */
 const BT_INFO={
@@ -168,9 +169,9 @@ const BT_INFO={
       {ic:'clock',n:'슬로우 쿵야',d:'잡으면 3초 동안 슬로모션'},
       {ic:'fake',n:'가짜 양파 (보라 잎)',d:'때리면 -300 · 0.5초 못 때림'},
       {n:'쿵야 러시',d:'25초부터 5초 동안 두 마리씩'},
-      {ic:'yk',n:'대왕 쿵야',d:'50초 등장 · 5초 안에 50번 연타 +3000'}],
+      {ic:'yk',n:'대왕 쿵야',d:'50초 등장 · 5초 안에 40번 연타 +3000'}],
     hint:'<span class="kk">Z</span> 위 <span class="kk">X</span> 오른쪽 <span class="kk">C</span> 왼쪽 <span class="kk">V</span> 아래 · 가운데 Z+X'},
-  dance:{title:'쿵야 온 더 스테이지',win:'곡이 끝날 때 점수 1위!',ctrl:['<b>Z X C V</b> 커맨드를 왼쪽부터 순서대로','게이지가 다 차기 전에!'],
+  dance:{title:'쿵야 온 더 스테이지',gtxt:true,win:'곡이 끝날 때 점수 1위!',ctrl:['<b>Z X C V</b> 커맨드를 왼쪽부터 순서대로','게이지가 다 차기 전에!'],
     tip:['빨리 끝낼수록 PERFECT','연속으로 맞힐수록 점수 ↑','긴 커맨드일수록 점수 ↑'],
     caution:['하트가 다 닳으면 그 자리에서 끝'],
     gim:[{ic:'btn',n:'판정',d:'PERFECT → GREAT → COOL · 못 끝내면 MISS'},
@@ -180,7 +181,7 @@ const BT_INFO={
       {n:'FINISH',d:'마지막 마디 · PERFECT/GREAT 면 +5000'},
       {ic:'heart',n:'하트',d:'MISS · BAD 에 줄고 맞게 누르면 참'}],
     hint:'<span class="kk">Z</span><span class="kk">X</span><span class="kk">C</span><span class="kk">V</span> 커맨드를 순서대로'},
-  grow:{title:'기묘한 양파실험',same:false,win:'30초 동안 귀를 가장 높이! (점수 = 높이)',ctrl:['<b>Z X</b> 번갈아 연타!','같은 버튼만 누르면 무효'],
+  grow:{title:'기묘한 양파실험',gtxt:true,same:false,win:'30초 동안 귀를 가장 높이! (점수 = 높이)',ctrl:['<b>Z X</b> 번갈아 연타!','같은 버튼만 누르면 무효'],
     tip:['1초에 14번 이상이면 1.5배','마지막 10초 2배'],
     caution:[],
     gim:[{ic:'onion',n:'좋은말',d:'번갈아 누를 때마다 귀가 자람'},
@@ -191,7 +192,7 @@ const BT_INFO={
     hint:'<span class="kk">Z</span><span class="kk">X</span> 번갈아 연타'}};
 const BT_INFO_T={};for(const k in BT_INFO)BT_INFO_T[k]=BT_INFO[k].title;
 ['dodge','whack','dance','grow'].forEach((id,n)=>{const I=BT_INFO[id];
-  regGame({id,title:I.title,icon:'①②③④'[n],booth:true,ctrl:I.ctrl,tip:I.tip,gim:I.gim,same:I.same,caution:I.caution,win:I.win,desc:I.win,
+  regGame({id,title:I.title,icon:'①②③④'[n],booth:true,ctrl:I.ctrl,tip:I.tip,gim:I.gim,gtxt:I.gtxt,same:I.same,caution:I.caution,win:I.win,desc:I.win,
     controls:{dir:'hold',a:true,label:'부스 버튼',hint:I.hint},   /* 터치 기기: 십자 패드 + A 버튼 (입력은 btHeld 가 직접 읽음) */
     bgm:id!=='dance',   /* 003 은 게임 곡 */
     newSim:(s,c)=>new BoothSim(id,s,c),newView:btView,
