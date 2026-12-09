@@ -19,9 +19,8 @@ addEventListener('keyup',e=>{delete BT_KB[e.code];});
 addEventListener('blur',()=>{for(const k in BT_KB)delete BT_KB[k];});
 /* 지금 누르고 있는 버튼 (키보드 + 패드 + 터치 십자 · A) */
 function btHeld(){const h={};for(const c in BT_KB)h[BT_KEY[c]]=1;
-  for(const P of [...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean)){const b=k=>P.buttons[k]&&P.buttons[k].pressed,ax=P.axes||[];
-    if(b(12)||ax[1]<-.5)h.up=1;if(b(13)||ax[1]>.5)h.down=1;if(b(14)||ax[0]<-.5)h.left=1;if(b(15)||ax[0]>.5)h.right=1;
-    if(b(2))h.a=1;if(b(3))h.b=1;if(b(0))h.c=1;if(b(1))h.d=1;if(b(9))h.start=1;}   /* 오락실 조이패드: 좌상 노랑 X(□) · 우상 초록 Y(△) · 좌하 파랑 A(✕) · 우하 빨강 B(○) → 게임 버튼 노랑 · 초록 · 파랑 · 빨강 */
+  for(const P of [...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean)){const R=padRead(P);   /* 패드 방식 자동 구분 (core.js padRead) */
+    if(R.up)h.up=1;if(R.dn)h.down=1;if(R.lf)h.left=1;if(R.rt)h.right=1;if(R.a)h.a=1;if(R.b)h.b=1;if(R.c)h.c=1;if(R.d)h.d=1;if(R.start)h.start=1;}
   if(document.body.classList.contains('touch')){if(held.has(1))h.up=1;if(held.has(3))h.down=1;if(held.has(4))h.left=1;if(held.has(2))h.right=1;if($('abtn').classList.contains('on'))h.a=1;}
   return h;}
 /* ---------- 방장: 진행 · 점수 모으기 · 입력 기록 중계 ---------- */
@@ -37,7 +36,7 @@ class BoothSim{
     if(this.ph==='end'){if(--this.t<=0)this.done=true;return;}
     const el=this.f-this.p0;this.tm=Math.max(0,this.sec*60-el);
     this.slots.forEach((s,i)=>{if(s.left)this.dn[i]=1;});   /* 연결이 끊긴 자리: 지금 점수로 끝 */
-    if(this.dn.every(Boolean)||el>(this.sec+BT.GRACE)*60){this.ph='end';this.t=150;this.ev.push('win');}}
+    if(this.dn.every(Boolean)||el>(this.sec+BT.GRACE)*60){this.ph='end';this.t=60;this.ev.push('win');}}
   snap(net){const S={f:this.f,ph:this.ph,t:this.t,tm:this.tm,fz:this.fz?1:0,pz:this.pz?1:0,pzc:this.pzc|0,pzm:this.pzm|0,ps:this.ps.slice(),dn:this.dn.slice(),seed:this.seed,tag:this.dn.map(v=>v?'FINISH':'')};
     if(net)S.B=this.pd.L.map((L,i)=>btPack(this.pd,i,Math.max(0,L.length-BT.KEEP)));
     return S;}

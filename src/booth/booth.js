@@ -197,10 +197,10 @@ function chLoad(){if(chLoad.p)return chLoad.p;if(typeof Image==='undefined')retu
 chLoad();
 /* 대기: 손을 번갈아 흔듦 / 이동: 발(손) 번갈아 */
 function chFrame(t,mv){return mv?3+((t>>3)&1):[0,1,0,2][(t>>4)&3];}
-/* 시무룩 명암: 그림 위쪽 45% 에 보라 그늘(위는 진하게, 아래는 체크무늬로 옅게)을 덮은 시트 (drawCh 의 o.gloom) */
+/* 시무룩 명암: 그림 전체에 옅은 보라 그늘을 고르게 덮은 시트 (drawCh 의 o.gloom)
+   — 예전 위쪽 45% 체크무늬 그늘은 정수배가 아닌 화면(무대 관전 · 작은 칸)에서 어두운 점이 뭉쳐 눈 위에 띠(선글라스처럼)가 생겼음 */
 function gloomSheet(k,fh){const key=k+'g';if(WCACHE[key])return WCACHE[key];const im=CHI[k];if(!im||!im.complete||!im.width)return im;
-  const c=mkCanvas(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(42,26,96,.55)';
-  const H=Math.round((fh||im.height)*.45);for(let y=0;y<H;y++)for(let x=0;x<im.width;x++)if(((x+y)&1)===0||y<H*.5)g.fillRect(x,y,1,1);return WCACHE[key]=c;}
+  const c=mkCanvas(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(42,26,96,.28)';g.fillRect(0,0,c.width,c.height);return WCACHE[key]=c;}
 function whiteSheet(k){if(WCACHE[k])return WCACHE[k];const im=CHI[k];if(!im||!im.complete||!im.width)return im;
   const c=mkCanvas(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);return WCACHE[k]=c;}
 const GRIDC={};
@@ -1043,10 +1043,10 @@ class Dance{
     if(P){const t=P.t;
       if(P.k==='jump'&&t<40){const u=t/30;dx=0;dy=t<30?-Math.round(Math.sin(u*Math.PI)*34):0;fr=(t>>2)&1?1:2;face=t<30?((t>>2)&1?1:-1):1;sy=t<4?.78:t<26?1.12:t<34?.8:1;sx=t<4?1.2:t<26?.9:t<34?1.18:1;mood='joy';}   /* PERFECT: 높이 점프 + 공중에서 빙글빙글 + 착지 때 꾹 눌림 */
       else if(P.k==='wave'&&t<24){dy=-Math.round(Math.abs(Math.sin(t/12*Math.PI))*12);fr=(t>>2)&1?1:2;face=t<12?1:-1;sy=(t%12)<2?.86:1;sx=(t%12)<2?1.14:1;mood='happy';}       /* GREAT·COOL: 콩콩 두 번 + 턴 */
-      else if(P.k==='sad'&&t<36){dx=0;dy=4;fr=5;sy=.82;sx=1;gloom=true;mood='sad';}                                                                         /* BAD: 시무룩 */
-      else if(P.k==='miss'&&t<60){dx=t<10?((t>>1)&1?5:-5):0;dy=t<10?-Math.round((10-t)*.6):7;fr=5;sy=t<10?1.06:t<14?.68:.74;sx=t<10?.96:t<14?1.22:1;gloom=t>=10;mood='sad';}        /* MISS: 펄쩍 놀랐다가 털썩 주저앉음 */
+      else if(P.k==='sad'&&t<36){dx=0;dy=2;fr=5;sy=1;sx=1;gloom=true;mood='sad';}                                                                         /* BAD: 시무룩 */
+      else if(P.k==='miss'&&t<60){dx=t<10?((t>>1)&1?5:-5):0;dy=t<10?-Math.round((10-t)*.6):t<14?4:2;fr=5;sy=t<10?1.06:t<14?.88:1;sx=t<10?.96:t<14?1.1:1;gloom=t>=10;mood='sad';}        /* MISS: 펄쩍 놀랐다가 털썩 주저앉음 */
       else if(P.k==='finish'&&t<120){fr=[1,2][(t>>3)&1];face=(t>>4)&1?1:-1;dy=-Math.round(Math.abs(Math.sin(t/10))*18);sx=1;mood='joy';}}
-    if(this.state==='fail'){dx=0;dy=7;fr=5;sy=.74;sx=1;gloom=true;mood='sad';}
+    if(this.state==='fail'){dx=0;dy=2;fr=5;sy=1;sx=1;gloom=true;mood='sad';}   /* 게임 오버: 납작하게 줄이지 않고(도트 줄이 빠져 깨져 보임) 살짝 내려앉기만 */
     if(this.state==='end'){fr=[1,2][(t0>>3)&1];dy=-Math.round(Math.abs(Math.sin(t0/9))*14);sx=1;face=(t0>>4)&1?1:-1;mood='joy';}
     const x=112+dx,y=152+dy,sw=Math.round(32-Math.min(12,-dy*.6));R(g,112+dx-sw/2,150,sw,4,'rgba(0,0,0,.35)');   /* 그림자: 높이 뜰수록 작게 */
     if(DS.sz==='D'){if(P&&P.k==='jump'&&P.t<30&&fr)fr=7;   /* D 시트: PERFECT 점프는 두 팔 만세 */
@@ -1104,7 +1104,7 @@ class Dance{
     /* HUD */
     hudBar(g,224,{score:pl.score,hi:this.api.hi?this.api.hi():0,t:this.tick,rl:'STEP',rv:tn+'/'+this.P.turns});
     if(this.state==='help')this.drawHelp(g);
-    if(this.state==='fail')dnText2(g,'GAME OVER',112,100,'#ffc0c0','#d02020',16);
+    if(this.state==='fail')dnText2(g,'GAME OVER',112,48,'#ffc0c0','#d02020',16);
     if(this.state==='end')this.drawEnd(g);
     this.J.draw(g);}
   /* 설명 창: 공통 테마(002 와 같음) · 버튼을 눌러야 시작 */

@@ -400,3 +400,24 @@ body.specfin #scr-result .panel{transform:translate(-50%,-50%) scale(1.15)}   /*
 /* 조이패드 버튼 표시 (설명 · 안내): 게임 화면과 같은 색 동그라미 + 패드 글자 — 노랑 X · 초록 Y · 파랑 A · 빨강 B */
 .kp{display:inline-flex;align-items:center;justify-content:center;width:1.35em;height:1.35em;border-radius:50%;font-style:normal;font-weight:700;font-size:.9em;line-height:1;margin:0 .2em;vertical-align:-.15em;color:#000;text-shadow:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.3),0 0 0 2px #0a0818;box-sizing:border-box;flex:none}
 .kp-a{background:#ffd400}.kp-b{background:#30c040}.kp-c{background:#3080ff;color:#fff}.kp-d{background:#ff3040;color:#fff}
+
+/* ---- 결과창 · 최종 결과 연출 (12/09) ---- */
+/* 결과창 점수: '이번 판 / 누적' 글자를 숫자 위 줄로 → 숫자가 커져도 글자를 가리지 않음 */
+#gresBox .sc{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1;position:relative}
+#gresBox .sc small{margin:0 0 8px;position:relative;z-index:2}
+#gresBox .sc span{position:relative;z-index:1;display:inline-block;transform-origin:right center}
+#gresBox .sc.acc span{animation:none}
+#gresBox .sc span.pop,#resBox.fin .pt.pop{animation:scpop .55s cubic-bezier(.2,1.5,.4,1)}
+@keyframes scpop{0%{transform:scale(1)}35%{transform:scale(1.4)}100%{transform:scale(1)}}
+/* 작은 폭죽 조각 (도트) */
+.fw-p{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;background:var(--c);z-index:0;pointer-events:none;animation:fwp .8s cubic-bezier(.15,.75,.4,1) both}
+@keyframes fwp{0%{transform:translate(var(--sx,0),var(--sy,0)) scale(1.2);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 14px)) scale(.4);opacity:0}}
+#resBox.fin .fw-p{z-index:3;width:10px;height:10px;margin:-5px 0 0 -5px}
+/* 최종 결과: 가려진 칸 → 공개 */
+#resBox.fin .rrow.hid .ci,#resBox.fin .rrow.hid .gs,#resBox.fin .rrow.hid .sw{visibility:hidden}   /* 공개 전: 캐릭터 · 플레이어 색 · 게임별 점수 숨김 (누군지 짐작되지 않게) */
+#resBox.fin .rrow.hid .nm,#resBox.fin .rrow.hid .pt{color:var(--dim)!important}
+#resBox.fin .rrow.hid{background:rgba(255,255,255,.04)}
+#resBox.fin .rrow.open{animation:finopen .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes finopen{0%{filter:brightness(2.2)}100%{filter:none}}
+#resBox.fin .pt{transform-origin:right center;display:inline-block}
+#resTitle.pop{animation:scpop .6s cubic-bezier(.2,1.5,.4,1)}
