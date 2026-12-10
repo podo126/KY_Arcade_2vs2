@@ -178,7 +178,7 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
     for(const k in st){const p=st[k]&&st[k][0];if(p)L.push({id:k,name:badName(p.name)?'PLAYER':String(p.name||'PLAYER').slice(0,10),   /* 다른 기기에서 걸러지지 않은 이름도 방에선 PLAYER 로 */role:p.role==='spectator'?'spectator':'player',t:+p.t||0,uid:String(p.uid||'').slice(0,16),h:p.h?1:0,op:p.role==='spectator'&&p.op?1:0});}
     return L.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));},
   applyMembers(L){const was=this.hostId;this.members=L.map(({id,name,role,uid,op})=>({id,name,role,uid,op}));
-    const h=L.find(m=>m.h&&m.role==='spectator')||L.find(m=>!m.op)||L[0];this.hostId=h?h.id:'';   /* 방장 = 방장을 맡은 관전(송출) PC (대기방에서만 맡음 → 게임 도중에는 방장이 바뀌지 않음) · 없으면 가장 먼저 들어온 기기(진행자 기기는 되도록 제외)
+    const h=L.find(m=>m.h)||L.find(m=>!m.op)||L[0];this.hostId=h?h.id:'';   /* 방장 = 방장 표시(h)를 단 기기 중 먼저 들어온 기기: 관전(송출) PC (대기방에서 맡음) · 경기 중 방장을 이어받은 기기 (keep · 경기 끝날 때까지) → 게임 도중에는 방장이 바뀌지 않음 · 없으면 가장 먼저 들어온 기기(진행자 기기는 되도록 제외)
        → 관전 PC 가 방장이면 플레이어가 튕겨도 경기가 이어짐 · 관전 PC 를 새로고침해도 대기방에서 다시 방장 */
     if(this.isHost&&!this.inCh){this.inCh=rt().channel('kyb-in-'+this.room,{config:{broadcast:{self:false}}});this.inCh.on('broadcast',{event:'in'},({payload})=>{if(this.on&&payload)onNet(payload);}).subscribe();}
     onMembers(was);},
@@ -191,6 +191,9 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
   claim(){if(this.h||!this.on||this.role!=='spectator'||this.op||GAME)return;   /* 진행자 기기는 방장을 맡지 않음 (끊기거나 새로고침해도 경기 · 송출에 영향 없게) */
     this.h=1;try{this.ch.track(this.meta());}catch(e){}
     setTimeout(()=>{if(!this.on)return;this.send({t:'hc'});this.applyMembers(this.readMembers());},600);},
+  /* 경기 중 방장을 이어받은 기기(플레이어 · 진행자): 표시를 남겨 경기가 끝날 때까지 방장 유지 (나중에 들어온 기기가 진행 상황 없이 방장을 가져가지 않게) */
+  keep(){if(this.h||!this.on)return;this.h=2;try{this.ch.track(this.meta());}catch(e){}},
+  unkeep(){if(this.h!==2||!this.on)return;this.h=0;try{this.ch.track(this.meta());}catch(e){}},   /* 경기가 끝나 대기방으로 → 표시 내림 (관전 PC 가 다시 방장을 맡을 수 있게) */
   get isHost(){return !!this.id&&this.id===this.hostId;}};
 /* ---------- 화면 전환 · 메뉴 ---------- */
 let screen='main',sel=0;
@@ -368,7 +371,7 @@ function matchInfo(){return{i:MATCH.i,n:MATCH.order.length};}   /* 설명창의 
 function startMatchGame(){const gid=MATCH.order[MATCH.i],slots=MATCH.i>0&&GAME&&GAME.slots?GAME.slots.map(s=>({...s})):MATCH.slots;
   startHost(gid,slots,isLocal());GAME.match=matchInfo();GAME.seed=GAME.sim.seed;if(!isLocal()){NET.send({t:'start',slots:GAME.slots,gid,M:GAME.match,seed:GAME.seed,MT:MATCH});sendFull();
     NET.send({t:'s',g:GAME.gid,S:GAME.sim.snap(true),ev:[],ai:GAME.slots.map(s=>s.left?2:0)});}toGame();}   /* 첫 장면 한 장: 다른 기기의 설명창 뒤 화면 */
-function toLobby(){opHide();FIN_F=null;GAME=null;RES_AT=0;AU.bgm(false);FIN_T.forEach(clearTimeout);FIN_T=[];$('resFx').hidden=true;
+function toLobby(){opHide();NET.unkeep();FIN_F=null;GAME=null;RES_AT=0;AU.bgm(false);FIN_T.forEach(clearTimeout);FIN_T=[];$('resFx').hidden=true;
   if(isLocal()){LOBBY.slots.forEach(s=>{if(s)s.ready=false;});show('lobby');renderLobby();focusMain();return;}
   if(NET.isHost){if(!LOBBY)LOBBY={slots:[null,null,null,null]};LOBBY.slots=LOBBY.slots.map(s=>s&&s.bot?null:s);LOBBY.slots.forEach(s=>{if(s)s.ready=false;});syncSlots();pushLobby();}show('lobby');lobbyUpd();focusMain();}
 function backToRoom(){if(isLocal()){toLobby();return;}if(!NET.isHost)return;NET.send({t:'tolobby'});toLobby();}
@@ -377,6 +380,7 @@ function onMembers(wasHost){
   if(opOver())return;
   if(wasHost===NET.id&&!NET.isHost&&!GAME&&!OP){LOBBY=null;lobbyAsk();}   /* 잠깐 방장으로 보였다가 아님 (재접속 직후) → 진짜 방장에게 지금 진행 상황을 받음 */
   if(wasHost&&wasHost!==NET.hostId&&NET.isHost)hostTakeover();   /* 방장(관전 PC 등)이 끊김 → 이 기기가 이어받아 그대로 진행 (대기방으로 돌아가지 않음) · 다른 기기는 새 방장 화면을 그대로 따라감 */
+  if(NET.isHost&&(GAME||OP||screen==='result'))NET.keep();   /* 경기 중 방장 → 그대로 유지 표시 */
   if(NET.isHost){if(!LOBBY)LOBBY={slots:[null,null,null,null]};
     if(GAME&&GAME.host){let drop=0;for(const s of GAME.slots)if(s.human&&!s.left&&!NET.members.some(m=>m.id===s.id)){s.bot=true;s.left=true;drop=1;toast(`${s.name} 님 연결이 끊겼습니다 · 같은 ID로 다시 들어오면 이어서 플레이`,3000);}
       if(drop)pzOn();   /* 플레이 중이면 모두 멈추고 재접속을 기다림 (재개는 진행 제어로만) */
@@ -393,7 +397,8 @@ function specRejoin(n){if(NET.on||n>30||screen!=='main')return;toast('관전 화
   try{await NET.connect(STAGE_ROOM,'spectator','any');NET.rj=1;$('toast').style.display='none';initLobby();}catch(e){specRejoin(n+1);}},2000);}
 /* 방장 이어받기: 받아 둔 화면 상태(마지막 장면) · 입력 기록 · 경기 기록(MATCH)으로 방장 계산을 이어서 맡음
    · AI 자리: 받아 둔 기록 끝까지 재생한 뒤 이 기기가 AI 입력을 만듦 · 사람 자리: 플레이어가 새 방장에게 기록을 보냄 */
-function hostTakeover(){if(!GAME||GAME.host||GAME.local)return;const G=GAME,S=LASTS||viewState(),sim=GDEF.newSim(G.slots.map(s=>({...s})),{local:false});
+function hostTakeover(){if(!GAME||GAME.host||GAME.local||screen==='result')return;   /* 최종 결과 중: 게임은 이어받지 않음 (FIN_F 로 결과 화면 · 진행 제어 [대기방으로] 만) */
+  const G=GAME,S=LASTS||viewState(),sim=GDEF.newSim(G.slots.map(s=>({...s})),{local:false});
   sim.seed=G.seed;sim.slots=G.slots;sim.pd=G.pd;G.pd.host=sim;G.pd.seed=G.seed;
   if(S&&(S.f>0||S.ph!=='cd')){sim.f=S.f|0;sim.ph=S.ph;sim.t=S.t|0;sim.tm=S.tm|0;sim.ps=(S.ps||[0,0,0,0]).slice();sim.dn=(S.dn||[0,0,0,0]).slice();sim.fz=S.fz?1:0;sim.pzm=S.pzm|0;if(S.ph==='play')sim.p0=sim.f-(sim.sec*60-sim.tm);}
   G.slots.forEach((s,i)=>{const B=G.pd.E[i],L=G.pd.L[i],T=G.pd.T[i];if(!s.bot||s.left)return;   /* AI 기록의 빈 곳은 채워 둠 (보낼 방장이 없음) */
@@ -423,7 +428,7 @@ function onNet(o){switch(o.t){
   case 's':if(GAME&&!GAME.host&&o.g===GAME.gid){if(GAME.intro>0&&o.S&&o.S.f>0)endIntro();recvSnap(o);}
     else if(!GAME&&(NET.role==='spectator'||screen==='char'||screen==='lobby')&&o.g&&screen!=='result'){const n=performance.now();if(n-(onNet.askF||0)>3000){onNet.askF=n;NET.send({t:'gm',g:o.g,need:-1},NET.hostId);}}break;   /* 게임 중에 들어온 관전: 방장에게 전체 상태(F) 요청 */   /* 다른 게임의 화면은 무시 · 'go' 를 놓쳤어도 화면이 움직이면 설명창 닫음 */
   case 'go':if(GAME&&!GAME.host)endIntro();break;
-  case 'op':if(o.from===NET.hostId&&!NET.isHost)opRecv(o);break;   /* 오프닝 장면 (방장 기준) */
+  case 'op':if(o.from===NET.hostId&&!NET.isHost){if(o.MT)MATCH=o.MT;opRecv(o);}break;   /* 오프닝 장면 (방장 기준) */
   case 'ipg':if(GAME&&GAME.intro>0&&o.g===GAME.gid){INTRO_PG=o.p|0;renderIntro();}break;   /* 진행자가 넘긴 설명 페이지 → 송출 · 플레이어 · 다른 진행자 모두 */
   case 'gacc':if(o.from===NET.hostId&&GAME&&!GAME.host&&o.g===GAME.gid)showAcc();break;   /* 누적 점수 공개 */
   case 'gres':if(o.from===NET.hostId&&GAME&&!GAME.host&&o.G&&o.G.gid===GAME.gid)showGres(o.G);break;
@@ -469,7 +474,7 @@ function opPress(skip){if(!OP)return;const c=skip?'sk':OP.ph==='title'?'go':'sn'
   const n=performance.now();if(n-OP_TOAST>3000){OP_TOAST=n;toast('진행자가 넘겨 줍니다',1800);}}
 /* 방장: 장면이 바뀌었으면(또는 1초마다) 모두에게 */
 function opSend(force){if(!OP||!NET.on||isLocal()||!NET.isHost)return;const s=OP.ph==='scn'?BOOTH.op.Scn.stage.st():{},k=OP.ph+s.i+s.full+s.end,n=performance.now();
-  if(!force&&k===OP.sk&&n-(OP.st||0)<1000)return;OP.sk=k;OP.st=n;NET.send({t:'op',ph:OP.ph,i:s.i,full:s.full?1:0,end:s.end?1:0});}
+  if(!force&&k===OP.sk&&n-(OP.st||0)<1000)return;OP.sk=k;OP.st=n;NET.send({t:'op',ph:OP.ph,i:s.i,full:s.full?1:0,end:s.end?1:0,MT:MATCH});}   /* MT: 경기 기록도 같이 (방장이 나가도 남은 기기가 첫 게임을 시작할 수 있게) */
 /* 다른 기기: 방장 오프닝 상태 받기 */
 function opRecv(o){if(GAME||screen==='result')return;
   if(!OP||screen!=='op'){if(o.ph==='title'){OP={ph:''};opShow('title');return;}opShow('scn');}   /* 처음 받음 (늦게 들어온 기기는 여기서 시작해서 장면을 따라감) */
