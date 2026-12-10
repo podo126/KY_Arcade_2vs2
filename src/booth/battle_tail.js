@@ -5,8 +5,8 @@
 const BAT_CLS={dodge:Dodge,whack:Whack,dance:Dance,grow:Sprout};
 /* 무대용: 플레이 중 위 띠의 HI(하이스코어) 숨김 — 부스 hudBar 는 hi 가 null 이면 HI 를 그리지 않음 */
 {const hb=hudBar;hudBar=(g,W,o)=>hb(g,W,Object.assign({},o,{hi:null}));}/* 한 판 길이(초): 001 은 대전용 제한 시간 · 002 · 004 는 게임 안 제한 시간 · 003 은 곡 길이 */
-/* 003 무대용 곡 길이: 30마디(120 BPM → 1분 · 12/10) — 곡 파일은 44마디 그대로, 30마디째에서 끝냄 (커맨드 26마디 = 30 - 카운트 2 - 여운 2) */
-DN_SONG.bars=30;
+/* 003 무대용 곡 길이: 29마디(120 BPM → 58초 · 12/10) — 곡 파일은 44마디 그대로, 29마디째에서 끝냄 (커맨드 25마디 = 29 - 카운트 2 - 여운 2 · 난이도 표 turns 와 같음) */
+DN_SONG.bars=29;
 const BAT_SEC={dodge:60,whack:DV('whack','time'),grow:DV('grow','time'),dance:Math.ceil(DN_SONG.bars*4*60/DN_SONG.bpm)};
 function batRng(seed){let s=seed|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 /* 진짜 난수: 소리(효과음 잡음 · 곡) 같은 내 기기에서만 하는 일은 시드 난수를 쓰면 안 됨 → 다른 기기 재생과 난수 순서가 어긋나 장애물이 달라짐 */
@@ -46,7 +46,7 @@ function batStep(B,m,t){const G=B.g;feed(B.I,batHeld(m));
 /* 관전 설명창 데모: 게임이 스스로 자동 플레이 (입력 없음) */
 function batDemo(B){try{B.g.update([B.I]);}catch(e){}}
 function batStart(B){const G=B.g;
-  if(B.gid==='dance'){G.spb=60/DN_SONG.bpm;G.P.turns=Math.max(4,DN_SONG.bars-DN.COUNT_M-DN.END_M);if(!B.own)G.useSong=false;G.begin(0);G.api.sfx('start');}   /* 모두 곡과 같은 빠르기 · 길이 */
+  if(B.gid==='dance'){G.spb=60/DN_SONG.bpm;G.P.turns=Math.min(Math.round(DV('dance','turns')),Math.max(4,DN_SONG.bars-DN.COUNT_M-DN.END_M));if(!B.own)G.useSong=false;G.begin(0);G.api.sfx('start');}   /* 모두 곡과 같은 빠르기 · 길이 */
   else G.api.sfx('start');}
 /* 끝났는지: 목숨이 다 닳음 · 클리어 · 제한 시간 끝 (001 은 대전 제한 시간 BAT_SEC) */
 function batDone(B){const G=B.g;return!!(G.over||G.cleared||G.state==='end'||G.state==='fail'||(B.gid==='dodge'&&!B.prac&&B.f>=BAT_SEC.dodge*60));}   /* 연습은 001 제한 시간 없음 */

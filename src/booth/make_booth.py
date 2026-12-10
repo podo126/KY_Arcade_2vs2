@@ -62,8 +62,8 @@ const OP_CSS=''' + json.dumps(OP_CSS, ensure_ascii=False) + ''',OP_HTML=''' + js
 '''
 TAIL = open(os.path.join(D, 'battle_tail.js'), encoding='utf-8').read()
 out = HEAD + '\n'.join(f'/* ===== {b} ===== */\n' + (scenario(block(b)) if b == 'scenario.js' else block(b)) for b in BLOCKS) + '\n' + SFX + TAIL + '\n})();\n'
-# 무대용: 게임 화면 안 "버튼을 누르면 계속 / 시작!" 안내 글자는 그리지 않음 (진행은 진행자가 모두 통제 · 방송 화면에 나가지 않게) — 003 · 004 결과 화면 · 공통 설명 창
+# 무대용: 게임 화면 안 "버튼을 누르면 계속 / 시작!" 안내 글자는 그리지 않음 (진행은 진행자가 모두 통제 · 방송 화면에 나가지 않게) — 004 결과 화면 · 공통 설명 창 (12/10: 003 결과 창은 부스에서 없앰 → 2곳)
 out, n5 = re.subn(r"K9\(g,'버튼을 누르면 (계속|시작!)',", "void(g,", out)
-if n5 != 3: sys.exit(f'부스 게임의 "버튼을 누르면 계속/시작" 글자 수가 바뀌었습니다 ({n5}곳) — make_booth.py 확인')
+if n5 != 2: sys.exit(f'부스 게임의 "버튼을 누르면 계속/시작" 글자 수가 바뀌었습니다 ({n5}곳) — make_booth.py 확인')
 open(os.path.join(D, 'booth.js'), 'w', encoding='utf-8').write(out)
 print('완료: booth.js', f'({len(out.encode()) // 1024} KB)', '← ' + SRC)

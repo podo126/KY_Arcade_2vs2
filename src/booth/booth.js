@@ -47,9 +47,16 @@ function txBmp(font,s,c,offs,sz){const key=font+'\u0001'+s+'\u0001'+c+'\u0001'+o
   const mt=m.measureText(s),tw=mt.width/TXU,by=2+Math.round((mt.fontBoundingBoxAscent!=null?mt.fontBoundingBoxAscent:sz*.8*TXU)/TXU);
   const w=Math.ceil(tw)+6,h=Math.ceil(sz*1.5)+6;b=mkCanvas(w,h);const g=b.getContext('2d');
   if(offs.length)txLayer(g,fontU,s,offs,'#000',w,h,by);txLayer(g,fontU,s,[[0,0]],c,w,h,by);b.tw=tw;
-  const ok=!document.fonts||document.fonts.check(font);if(ok){if(TXC.size>600)TXC.clear();TXC.set(key,b);}   /* 글꼴 로딩 전 그림은 저장하지 않음 */
+  const ok=!document.fonts||document.fonts.check(font);if(ok){if(TXC.size>600){let n=300;for(const k of TXC.keys()){TXC.delete(k);if(--n<=0)break;}}TXC.set(key,b);}   /* 글꼴 로딩 전 그림은 저장하지 않음 · 넘치면 오래된 절반만 지움 (한꺼번에 비우면 모든 글자를 다시 만드느라 화면이 끊김) */
   return b;}
-function pxText(g,font,s,x,y,c,al,offs,sz){s=String(s);if(!s)return;const b=txBmp(font,s,c,offs,sz),ox=al==='center'?b.tw/2:al==='right'?b.tw:0;
+/* 숫자 글자열(점수 · +30 · 0:59 등): 한 글자씩 저장해 둔 그림을 이어 붙임 → 숫자가 바뀔 때마다 새 그림을 만들지 않음 (003 FREE STYLE 연타 · 무대 관전 4명 동시 → 버벅임 12/10)
+   테두리를 먼저 전부(검정) 그린 뒤 그 위에 글자 (통째로 그릴 때와 같은 겹침 순서) */
+const PX_NUM=/^[0-9+\-x,.:/% ]{2,}$/;
+function pxNum(g,font,s,x,y,c,al,offs,sz){const ch=[...s],G=ch.map(k=>txBmp(font,k,c,[],sz)),tw=G.reduce((a,b)=>a+b.tw,0),ox=al==='center'?tw/2:al==='right'?tw:0;
+  const sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
+  if(offs.length){let a=0;ch.forEach((k,i)=>{g.drawImage(txBmp(font,k,'#000',offs,sz),Math.round(x-ox+a)-2,Math.round(y)-2);a+=G[i].tw;});}
+  let a=0;G.forEach(b=>{g.drawImage(b,Math.round(x-ox+a)-2,Math.round(y)-2);a+=b.tw;});g.imageSmoothingEnabled=sm;}
+function pxText(g,font,s,x,y,c,al,offs,sz){s=String(s);if(!s)return;if(PX_NUM.test(s)){pxNum(g,font,s,x,y,c,al,offs,sz);return;}const b=txBmp(font,s,c,offs,sz),ox=al==='center'?b.tw/2:al==='right'?b.tw:0;
   const sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;g.drawImage(b,Math.round(x-ox)-2,Math.round(y)-2);g.imageSmoothingEnabled=sm;}
 function T(g,s,x,y,c='#fff',al='left',sz=8){const n=sz*2;pxText(g,n+'px '+PF,s,x,y-sz/4,c,al,[[1,1]],n);}   /* sz = 예전 크기(8 · 16) → Neo둥근모 2배(16 · 32): 글자 폭은 같고(8도트) 높이만 큼 · 글자 윗선을 예전과 맞춤 */
 function hex(c){const n=parseInt(c.slice(1),16);return[n>>16&255,n>>8&255,n&255];}
@@ -136,7 +143,7 @@ const DIFF_TABLE={
     // bossTaps 대왕 양파쿵야를 쓰러뜨리는 연타 수 · bossSec 대왕 양파쿵야 제한 시간(초, 못 잡으면 점수 없이 도망)
     // centerWin 가운데 냄비(위 줄 노랑+초록 · 아래 줄 파랑+빨강): 같은 줄 두 버튼을 이 프레임 안에 함께 누르면 인정 (60=1초)
     // 이벤트 시점(25초 러시 · 50초 보스)은 제한 시간에 맞춰 같은 비율로 조정됨
-  dance:{bpm:100, turns:24, a0:2, a1:5, win:1.8, drain:.45},   // 003 집 보내줘 댄스 (v1.7: 곡 빠르기 그대로 · 판정 넓게 · 최대 버튼 6→5 · 에너지 덜 깎임)
+  dance:{bpm:100, turns:25, a0:2, a1:5, win:1.8, drain:.45},   // 003 집 보내줘 댄스 (12/10: 커맨드 25개 · v1.7: 곡 빠르기 그대로 · 판정 넓게 · 최대 버튼 6→5 · 에너지 덜 깎임)
     // bpm 곡 빠르기 · turns 커맨드 마디 수(마지막 = FINISH) · a0→a1 버튼 개수(처음→끝, 4마디마다 +1 보너스 마디)
     // win 판정 폭 배율(클수록 너그러움) · drain MISS·BAD 에너지 감소 배율
   grow:{time:30, badEvery:6, badLen:3, badPush:1.15, tapPower:1, shrink:1.2, fever:14},   // 004 기묘한 양파실험
@@ -877,7 +884,7 @@ class Dance{
   /* 시계 */
   now(){return this.snd?DN_SND.ac.currentTime:this.tick/60;}
   begin(turn){/* BGM 파일이 준비됐으면: 곡의 BPM·첫 박 위치로 박자를 맞추고, 마디 수는 곡 길이에 맞춤 */
-    if(this.useSong==null&&this.snd&&DN_SND.songReady()){const S=DN_SND.song;this.useSong=true;this.spb=60/S.bpm;this.P.turns=Math.max(4,S.bars-DN.COUNT_M-DN.END_M);}
+    if(this.useSong==null&&this.snd&&DN_SND.songReady()){const S=DN_SND.song;this.useSong=true;this.spb=60/S.bpm;this.P.turns=Math.min(Math.round(DV('dance','turns')),Math.max(4,S.bars-DN.COUNT_M-DN.END_M));}   /* 커맨드 수 = 난이도 표 turns (곡이 더 길면 거기서 끝) */
     if(this.useSong==null)this.useSong=false;this.startM=turn;this.state='song';const n=this.now();this.t0=n-(turn*4)*this.spb+.12;this.step=turn*16;this.lastN=n;this.ti=turn-1;this.turn=null;
     if(this.useSong){if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(n+.12,turn*4*this.spb+DN_SND.song.offset,this);}}
   songT(){return this.now()-this.t0;}        // 곡 시간(초), 0 = 첫 카운트 마디 시작
@@ -944,7 +951,7 @@ class Dance{
     this.fxStep();this.fwStep();if(this.pose)this.pose.t++;if(this.hitP)this.hitP.t++;if(this.jd)this.jd.t++;
     if(this.state==='help'){this.hT++;if(this.snd&&DN_SND.ac.state!=='running')try{DN_SND.ac.resume();}catch(e){}if(helpOk(I,this.hT)){this.stopShellBgm();this.begin(0);this.api.sfx('start');this.J.ring(112,140,'#fff419',60,20,18);}return;}   /* 설명 창: 버튼을 눌러야 시작 */
     if(this.state==='fail'){if(++this.resT>70)this.over=true;return;}
-    if(this.state==='end'){++this.resT;if(this.resT%40===0&&this.resT<240)for(let i=0;i<12;i++)this.conf();if(this.resT%22===1&&this.resT<400)this.firework(2);if(helpOk(I,this.resT-50))this.cleared=true;return;}   /* 클리어 화면: 자동으로 넘어가지 않음 (80프레임 뒤부터 버튼으로 확인) */
+    if(this.state==='end'){if(++this.resT>=150)this.cleared=true;return;}   /* 곡 끝: 검정 화면 + FINISH 2.5초 → 결과 (12/10: STAGE CLEAR · 랭크 창 없음) */
     /* 일시정지 보정: 업데이트가 한동안 멈췄으면 곡 시계도 그만큼 미룸 */
     const n=this.now();if(!this.useSong&&this.lastN!=null&&n-this.lastN>.25){this.t0+=n-this.lastN-1/60;this.step=Math.max(this.step,Math.ceil((n-this.t0)/(this.spb/4)));}this.lastN=n;
     this.sched();
@@ -957,7 +964,7 @@ class Dance{
     else if(T&&!T.j){const d=this.readBtn(I);if(d)this.input(d);if(T.done)this.clearTurn();
       else if(this.songT()>=this.hitT(T.i)){T.jf=1;this.judge('miss',1);}}
     if(T&&T.wrong>0)T.wrong--;if(T&&T.fl)for(let i=0;i<T.fl.length;i++)if(T.fl[i]>0)T.fl[i]--;
-    if(m>=DN.COUNT_M+this.P.turns+DN.END_M&&this.state==='song'){if(this.demo){this.pl[0].score=0;this.reset();return;}this.state='end';this.resT=0;this.endTitle='STAGE CLEAR!';if(this.useSong)setTimeout(()=>{if(DN_SND.owner===this)DN_SND.stop();},2500);this.api.sfx('clear');}
+    if(m>=DN.COUNT_M+this.P.turns+DN.END_M&&this.state==='song'){if(this.demo){this.pl[0].score=0;this.reset();return;}this.state='end';this.resT=0;this.endTitle='FINISH!';if(this.useSong)setTimeout(()=>{if(DN_SND.owner===this)DN_SND.stop();},2500);this.api.sfx('clear');}
     this.cheer.step();if(this.en>=60)this.cheerOk=true;else if(this.en<30&&this.cheerOk&&!this.demo&&this.state==='song'){this.cheerOk=false;this.cheer.go();}}   /* 에너지 위험 → 친구 쿵야 응원 (60 이상 회복하면 다시 가능) */
   /* 데모 봇: 커맨드를 차례로 넣음 */
   bot(){const T=this.turn;if(!T||T.j)return{};const o={};if(!T.free&&!T.done&&this.tick%5===0)o[T.ar[T.idx].d]=1;
@@ -1083,7 +1090,7 @@ class Dance{
     this.drawStage(g,bt);this.drawDancer(g,bt);this.drawCrowd(g,bt);if(this.dim>0){g.globalAlpha=Math.min(.45,this.dim*.02);R(g,0,28,224,148,'#12041e');g.globalAlpha=1;}this.cheer.draw(g,212,176,188,142);   /* 응원: 관객석 오른쪽 끝, 콘솔 뒤에서 빼꼼 */
     for(const q of this.pt)R(g,Math.round(q.x-q.s/2),Math.round(q.y-q.s/2),q.s,q.s,q.c);
     /* 판정 글자 */
-    const J=this.jd;if(J&&J.t<50&&this.state!=='help'){const y=30-(J.t<5?5-J.t:0);   /* 판정 글자는 캐릭터 머리 위 (겹치지 않게) */if(J.j==='free'){if(J.t<20)dnText2(g,'+'+J.pts+' HIT',112,y+10,'#ffffff','#ff90d0',8);}else{const[c1,c2]=DN_JC2[J.j];dnText2(g,J.j.toUpperCase(),112,y,c1,c2,16);
+    const J=this.jd;if(J&&J.t<50&&this.state!=='help'){const y=30-(J.t<5?5-J.t:0);   /* 판정 글자는 캐릭터 머리 위 (겹치지 않게) */if(J.j==='free'){if(J.t<20){const ns='+'+J.pts,x0=112-(ns.length+4)*4,st=['#ffffff','#ff90d0',mix('#ff90d0','#000000',.62)];TX(g,ns,x0,y+6,st,false,'left');TX(g,'HIT',x0+(ns.length+1)*8,y+6,st,false,'left');}}   /* 숫자와 HIT 를 따로 (숫자는 글자별 그림 재사용) */else{const[c1,c2]=DN_JC2[J.j];dnText2(g,J.j.toUpperCase(),112,y,c1,c2,16);
       const sub=(J.j==='perfect'&&J.chain>=2?'x'+J.chain+'  ':'')+(J.pts?'+'+J.pts:'');if(sub)dnText2(g,sub,112,y+30,'#ffffff','#c8c0ff');}}
     g.restore();
     /* 고정 UI 판 (HUD · 커맨드 콘솔 · 박자 레일 · 안내판) */
@@ -1092,7 +1099,7 @@ class Dance{
     if(T0&&this.state!=='help'){const n=T0.ar.length,sc=2,w=Math.min(28,Math.floor(208/n)),x0=112-(n*w)/2+w/2,sh=T0.wrong>0?((T0.wrong&2)?2:-2):0;
       if(T0.last&&!T0.j)dnText2(g,'FINISH!',112,158,'#ffd0f0','#ff50b0',8);
       if(T0.chance&&!T0.j){dnText2(g,'CHANCE! x2',112,158,'#fff8b0','#ffb000',8);g.fillStyle='rgba(255,210,30,'+(.35+.15*Math.sin(this.tick/6))+')';g.fillRect(5,181,214,1);g.fillRect(5,213,214,1);g.fillRect(5,181,1,33);g.fillRect(218,181,1,33);}
-      if(T0.free){dnText2(g,'FREE STYLE!',112,185,'#ffd0f0','#ff50b0',8);K(g,'아무 버튼이나 연타! '+T0.hits,112,196,'#ffe8a0','center');}
+      if(T0.free){dnText2(g,'FREE STYLE!',112,185,'#ffd0f0','#ff50b0',8);K(g,'아무 버튼이나 연타!',112,196,'#ffe8a0','center');}   /* 연타 수는 위 +N HIT 로 (문구에 숫자를 붙이면 누를 때마다 새 글자 그림 → 버벅임) */
       else if(n){const lv='LV '+Math.max(1,n-Math.round(this.P.a0)+1);R(g,6,163,txW(lv)+7,13,'#0a0618');T(g,lv,9,164,'#c8c0ff');}
       T0.ar.forEach((a,i)=>{const col=T0.j==='miss'?'miss':i<T0.idx||T0.done?'done':'idle',cur=!T0.j&&!T0.done&&i===T0.idx,up=cur?2:0,x=Math.round(x0+i*w+sh);
         g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x-9,208,18,2);g.fillRect(x-7,210,14,1);   /* 바닥 그림자 */
@@ -1110,8 +1117,7 @@ class Dance{
      R(g,BX+BW-1,BY-5,3,22,'#ff3a3a');R(g,BX+BW,BY-5,1,22,'#ffc8c8');
      /* FREE STYLE: 두 마디 동안 남은 시간 (가득 → 줄어듦 · 언제 끝나는지 보이게) */
      if(T1&&T1.free&&playing&&bt>=0){const r=1-clamp((this.songT()-(DN.COUNT_M+T1.fs)*4*this.spb)/(8*this.spb),0,1),fw=Math.round(BW*r),FC=['#ffd8f4','#ff70c8','#b02880'];
-       if(fw>0){R(g,BX,BY,fw,3,FC[0]);R(g,BX,BY+3,fw,6,FC[1]);R(g,BX,BY+9,fw,3,FC[2]);g.fillStyle='rgba(0,0,0,.18)';for(let i=BX+12;i<BX+fw;i+=12)g.fillRect(i,BY,1,12);R(g,BX+fw-2,BY,2,12,'#ffffff');}
-       T(g,'FREE TIME',BX+4,BY-2,r<.25&&(this.tick&8)?'#ffffff':fw>76?'#4a0838':'#ffd0f0');}   /* 글자가 분홍 막대 위면 진하게 (잘 보이게) */
+       if(fw>0){R(g,BX,BY,fw,3,FC[0]);R(g,BX,BY+3,fw,6,FC[1]);R(g,BX,BY+9,fw,3,FC[2]);g.fillStyle='rgba(0,0,0,.18)';for(let i=BX+12;i<BX+fw;i+=12)g.fillRect(i,BY,1,12);R(g,BX+fw-2,BY,2,12,'#ffffff');}}   /* 12/10: FREE TIME 글자 없음 (게이지만) */
      else if(!f)T(g,'TIME',BX+4,BY-2,'#6a5aa8');}
     /* 에너지: 하트 아이콘 + 3단 명암 막대 + 칸 눈금 + 지나가는 반짝임 (30 미만이면 하트가 콩닥콩닥) */
     {const lo=this.en<30,beat=lo&&(this.tick>>3)&1;emoDraw(g,'heart',11,beat?20:21,1);
@@ -1130,7 +1136,7 @@ class Dance{
     hudBar(g,224,{score:pl.score,hi:this.api.hi?this.api.hi():0,t:this.tick,rl:'STEP',rv:tn+'/'+this.P.turns});
     if(this.state==='help')this.drawHelp(g);
     if(this.state==='fail')dnText2(g,'GAME OVER',112,48,'#ffc0c0','#d02020',16);
-    if(this.state==='end')this.drawEnd(g);
+    if(this.state==='end'){R(g,0,0,224,288,'#000');dnText2(g,'FINISH',112,128,'#fff8b0','#ffb000',16);return;}   /* 곡 끝: 플레이 창 검정 + FINISH */
     this.J.draw(g);}
   /* 설명 창: 공통 테마(002 와 같음) · 버튼을 눌러야 시작 */
   drawHelp(g){const t=this.hT;helpBox(g,t);
@@ -1140,13 +1146,6 @@ class Dance{
     K9(g,'게이지가 차기 전에 입력!',112,164,'#fff419','center');
     {const f=1-((t%90)/90),lo=f<.3;emoDraw(g,'heart',84,190,1);R(g,92,186,66,8,'#000');R(g,93,187,Math.round(64*f),6,lo?'#ff4848':'#58f078');}
     K9(g,'하트 게이지가 닳으면 끝!',112,198,'#ff9a9a','center');K9(g,'박자에 맞춰 춤춰요',112,218,'#bff4ff','center');}
-  drawEnd(g){const t=this.resT,c=this.cnt;R(g,0,0,224,288,'rgba(4,2,12,.55)');dnPanel(g,16,36,192,196,null,true);g.fillStyle='#ff70c0';g.fillRect(18,38,188,1);
-    dnText2(g,'STAGE CLEAR',112,46,'#fff8b0','#ffb000',16);
-    const r=this.rank();if(t>20){T(g,'RANK',70,96,'#c8c0ff','center');{const RC={S:['#fff8b0','#ffb000'],A:['#d8ffe0','#30d050'],B:['#d8f0ff','#3090f0'],C:['#ffe0b0','#e06a10'],D:['#ffc0c0','#d02020']}[r];dnText2(g,r,112,84,RC[0],RC[1],16);}}
-    const L=[['PERFECT',c.perfect],['GREAT',c.great],['COOL',c.cool],['BAD',c.bad],['MISS',c.miss]];
-    L.forEach(([k,v],i)=>{if(t>30+i*6){T(g,k,48,128+i*14,DN_JC[k.toLowerCase()]);T(g,String(v),176,128+i*14,'#fff','right');}});
-    if(t>70)T(g,'MAX x'+this.maxChain+' PERFECT',112,196,'#ff90d0','center');
-    if(t>=50+HELP_LOCK)void(g,112,214,(t>>4)&1?'#fff419':'#ffffff','center');}
 }
 
 /* ===== games/whack.js ===== */
@@ -1166,7 +1165,7 @@ class Dance{
    └───────────────────────────────────────────────────────── */
 /* 냄비 3열 2행: 0 왼쪽 위 · 1 가운데 위 · 2 오른쪽 위 · 3 왼쪽 아래 · 4 가운데 아래 · 5 오른쪽 아래 (x, 냄비 입구 높이)
    버튼: 노랑(X) 왼쪽 위 · 초록(Y) 오른쪽 위 · 파랑(A) 왼쪽 아래 · 빨강(B) 오른쪽 아래 · 가운데 = 같은 줄 두 버튼 같이 (위 X+Y · 아래 A+B) */
-const WK_POS=[[52,150],[112,150],[172,150],[52,232],[112,232],[172,232]],WK_BTN=['a',null,'b','c',null,'d'],WK_RISE=54;
+const WK_POS=[[52,122],[112,122],[172,122],[52,204],[112,204],[172,204]],WK_BTN=['a',null,'b','c',null,'d'],WK_RISE=54;
 const WK_CK={1:['a','b'],4:['c','d']},WK_PAIR=[['a','b',0,1,2],['c','d',3,4,5]];   /* 가운데 냄비의 두 버튼 · 줄마다 [왼 버튼, 오른 버튼, 왼 냄비, 가운데 냄비, 오른 냄비] */
 const wkMid=i=>i===1||i===4;
 const WK_POW=['뿅!','쾅!','팡!','뿅!'],WK_CMB=['GREAT!','AWESOME!','UNSTOPPABLE!','GODLIKE!'];
@@ -1376,7 +1375,7 @@ class Whack{
       if(f.pow){if(f.t<22)wkPow(g,f.x,f.y-f.t*.4,f.pow,f.t,f.bad?'#e0c0ff':'#fff419',f.bad?'#7a3aa0':'#ff3040');continue;}
       if(f.deb){if(f.t<40)R(g,Math.round(f.x),Math.round(f.y),3,3,f.deb);continue;}
       const y=Math.round(f.y-Math.min(f.t,14)*.8);TX(g,f.txt,f.x,y+(f.kr?0:-4),f.c,!!f.big);}
-    if(this.combo>=2&&!(this.cmbT>0)){const x=34,y=86,hot=this.combo>=5;if(hot)for(let k=0;k<14;k++){const a=k/14*Math.PI*2,r=22+((t+k*3)%6);R(g,Math.round(x+Math.cos(a)*r)-2,Math.round(y+Math.sin(a)*r*.8)-3,4,6,(k+(t>>1))&1?'#ff9020':'#fff419');}
+    if(this.combo>=2&&!(this.cmbT>0)){const x=112,y=262,hot=this.combo>=5;if(hot)for(let k=0;k<14;k++){const a=k/14*Math.PI*2,r=22+((t+k*3)%6);R(g,Math.round(x+Math.cos(a)*r)-2,Math.round(y+Math.sin(a)*r*.8)-3,4,6,(k+(t>>1))&1?'#ff9020':'#fff419');}
       const cs=String(this.combo),bw=Math.max(36,cs.length*16+8);R(g,x-bw/2,y-14,bw,28,'#000');R(g,x-bw/2+1,y-13,bw-2,26,hot?'#c03010':'#3a2068');T(g,cs,x,y-12,'#fff419','center',16);T(g,'COMBO',x,y+16,'#fff419','center');}
     if(this.cmbT>0){const c=['#ffd21e','#ff5ad0','#40c8ff','#40e040'][(t>>2)&3];TX(g,this.cmbTxt,112,86-Math.max(0,this.cmbT-60),['#ffffff',c,mix(c,'#000000',.62)],true);}
     /* 위쪽: 스트레스 게이지 */
@@ -2047,7 +2046,7 @@ const SFX=(()=>{let ac=null,sfxG=null,bgmG=null;const on=true;
           {const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(.5);f.type='lowpass';f.frequency.value=380;s.connect(f);f.connect(g);g.connect(o);env(g,k,.6,.003,.4);s.start(k);}}};})(),
   });
   return{init,play(n){if(!ac||!AU.on&&!/Off$/.test(n))return;if(S[n])S[n]();},ctx:()=>ac,watch(v){if(sfxG)sfxG.gain.value=.5*v;},bus(){if(bgmG)bgmG.gain.value=AU.on?.2:0;return bgmG;}};})();   /* bus = 시나리오 오르골 BGM (소리 끔이면 0) */
-const OP_CSS="#cut{position:absolute;inset:0;z-index:30;background:#000}\n#cutCv,#cutFg{position:absolute;inset:0;width:1280px;height:720px;image-rendering:pixelated}\n#cutFg{pointer-events:none}   /* 타이틀 앞 레이어: 관객 뒤통수 · 처음 흰 빛 → PRESS ANY BUTTON 문구(#ttl)보다 앞 */\n/* 오프닝 시나리오 (타이틀 앞): 원본 1920x1080 그림을 무대 1280x720 에 맞춤 (좌표 = 원본 x 2/3) */\n#scn{position:absolute;inset:0;z-index:31;background:#000;overflow:hidden;cursor:pointer;user-select:none}\n#scnBg>div{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;transition:opacity .45s}\n#scnBg>div.on{opacity:1}\n#scnRows{transition:opacity .35s}\n#scnBg img{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scnBg img.px{image-rendering:pixelated}\n#scnBg .bl{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;animation:scnBlush 3.4s ease-in-out infinite}\n#scnBg .bl i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,70,95,.85),rgba(255,70,95,.45) 55%,rgba(255,70,95,0));mix-blend-mode:multiply}\n@keyframes scnBlush{0%,100%{opacity:0}50%{opacity:.55}}\n#scnBg .vg{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scn.blink{background:transparent;pointer-events:none;cursor:default}\n#scn.blink>:not(#scnLid){display:none}\n#scnCap{position:absolute;left:53.3px;top:41.3px;width:508px;height:41.3px}\n#scnBub{position:absolute;left:290.7px;top:127.3px;width:262px;height:176px;transform-origin:70% 100%;opacity:0;transform:scale(.3)}\n#scnBub.on{opacity:1;transform:scale(1);transition:transform .32s cubic-bezier(.3,1.8,.5,1),opacity .12s}\n#scnRows img{position:absolute}\n#scnRows img.ic{left:0;top:0;width:1280px;height:720px;image-rendering:pixelated;opacity:0;transition:opacity .9s ease-in}\n#scnDlg .tx span{visibility:hidden}\n#scnDlg .tx span.v{visibility:visible}\n#scnDlg{position:absolute;left:94.7px;width:1092px;border-radius:13px;background:linear-gradient(#0a8dc4,#0870a6 45%,#06506f);\n  box-shadow:0 0 14px 2px rgba(120,220,255,.45),inset 0 1px 0 rgba(255,255,255,.25);opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s,top .25s,height .25s}\n#scnDlg.on{opacity:1;transform:none}\n#scnDlg .nm{position:absolute;left:0;top:0;bottom:0;width:281px;display:grid;place-items:center;font:36px/1 var(--kr);color:#fff;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnDlg .sep{position:absolute;left:281px;top:9px;bottom:9px;width:2px;background:linear-gradient(transparent,rgba(255,255,255,.75) 40%,rgba(255,255,255,.75) 60%,transparent)}\n#scnDlg .tx{position:absolute;left:283px;right:0;top:0;bottom:0;display:grid;place-items:center;text-align:center;font:35px/1.55 var(--kr);color:#fff;white-space:pre;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnNx{position:absolute;left:1135px;top:613px;width:0;height:0;border-style:solid;border-width:15px 0 15px 19px;border-color:transparent transparent transparent #a9c7ee;visibility:hidden}\n#scnNx.on{visibility:visible;animation:blink .8s steps(1) infinite}\n#scnLid,#scnLid>*{position:absolute;left:0;width:1280px;pointer-events:none}\n#scnLid{inset:0;display:none}\n#scnLidT{top:0;height:1120px}#scnLidT i{display:block;height:720px;background:#000}#scnLidT img,#scnLidB img{display:block;width:1280px;height:400px}#scnLidB img{height:393px}\n#scnLidB{top:0;height:1113px}#scnLidB i{display:block;height:720px;background:#000}\n#scnLidK{inset:0;height:720px;background:#000}\n#scnSkip{position:absolute;left:1046.7px;top:20px;width:200px;height:76.7px;filter:drop-shadow(0 0 6px rgba(0,180,255,.5))}\n#scnSkip:hover{filter:drop-shadow(0 0 10px rgba(120,220,255,.9))}\n#scnFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}\n#ttl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:468px}   /* 로고는 캔버스의 게임기 화면 안에 그림 → 문구는 화면 안 로고 아래 (게임 좌표 y×4) */\n#ttlLogo{display:none}\n.ttlPress{margin-top:0;font:20px var(--pf);color:var(--yellow);animation:blink 1s steps(1) infinite;visibility:hidden}\n#ttl.ready .ttlPress{visibility:visible}\n.ttlPress{font-size:32px}\n@keyframes blink{50%{opacity:0}}\n",OP_HTML="<div id=\"cut\" hidden><canvas id=\"cutCv\"></canvas>\n    <div id=\"ttl\" hidden><img id=\"ttlLogo\" alt=\"KY Restaurant 2\"><div class=\"ttlPress\">PRESS ANY BUTTON</div></div><canvas id=\"cutFg\"></canvas></div>\n  <div id=\"scn\" hidden><div id=\"scnBg\"></div><img id=\"scnCap\" alt=\"\"><img id=\"scnBub\" alt=\"\"><div id=\"scnRows\"></div>\n    <div id=\"scnDlg\"><div class=\"nm\">양파쿵야</div><i class=\"sep\"></i><div class=\"tx\"></div></div><b id=\"scnNx\"></b>\n    <div id=\"scnLid\"><div id=\"scnLidT\"><i></i><img alt=\"\"></div><div id=\"scnLidB\"><img alt=\"\"><i></i></div><div id=\"scnLidK\"></div></div>\n    <img id=\"scnSkip\" alt=\"SKIP\"><div id=\"scnFade\"></div></div>";   /* 시나리오 · 타이틀 화면 (부스 그대로) */
+const OP_CSS="#cut{position:absolute;inset:0;z-index:30;background:#000}\n#cutCv,#cutFg{position:absolute;inset:0;width:1280px;height:720px;image-rendering:pixelated}\n#cutFg{pointer-events:none}   /* 타이틀 앞 레이어: 관객 뒤통수 · 처음 흰 빛 → PRESS ANY BUTTON 문구(#ttl)보다 앞 */\n/* 오프닝 시나리오 (타이틀 앞): 원본 1920x1080 그림을 무대 1280x720 에 맞춤 (좌표 = 원본 x 2/3) */\n#scn{position:absolute;inset:0;z-index:31;background:#000;overflow:hidden;cursor:pointer;user-select:none}\n#scnBg>div{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;transition:opacity .45s}\n#scnBg>div.on{opacity:1}\n#scnRows{transition:opacity .35s}\n#scnBg img{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scnBg img.px{image-rendering:pixelated}\n#scnBg .bl{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;animation:scnBlush 3.4s ease-in-out infinite}\n#scnBg .bl i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,70,95,.85),rgba(255,70,95,.45) 55%,rgba(255,70,95,0));mix-blend-mode:multiply}\n@keyframes scnBlush{0%,100%{opacity:0}50%{opacity:.55}}\n#scnBg .vg{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scn.blink{background:transparent;pointer-events:none;cursor:default}\n#scn.blink>:not(#scnLid){display:none}\n#scnCap{position:absolute;left:53.3px;top:41.3px;width:508px;height:41.3px}\n#scnBub{position:absolute;left:290.7px;top:127.3px;width:262px;height:176px;transform-origin:70% 100%;opacity:0;transform:scale(.3)}\n#scnBub.on{opacity:1;transform:scale(1);transition:transform .32s cubic-bezier(.3,1.8,.5,1),opacity .12s}\n#scnRows img{position:absolute}\n#scnRows img.ic{left:0;top:0;width:1280px;height:720px;image-rendering:pixelated;opacity:0;transition:opacity .9s ease-in}\n#scnDlg .tx span{visibility:hidden}\n#scnDlg .tx span.v{visibility:visible}\n#scnDlg{position:absolute;left:94.7px;width:1092px;border-radius:13px;background:linear-gradient(#0a8dc4,#0870a6 45%,#06506f);\n  box-shadow:0 0 14px 2px rgba(120,220,255,.45),inset 0 1px 0 rgba(255,255,255,.25);opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s,top .25s,height .25s}\n#scnDlg.on{opacity:1;transform:none}\n#scnDlg .nm{position:absolute;left:0;top:0;bottom:0;width:281px;display:grid;place-items:center;font:36px/1 var(--kr);color:#fff;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnDlg .sep{position:absolute;left:281px;top:9px;bottom:9px;width:2px;background:linear-gradient(transparent,rgba(255,255,255,.75) 40%,rgba(255,255,255,.75) 60%,transparent)}\n#scnDlg .tx{position:absolute;left:283px;right:0;top:0;bottom:0;display:grid;place-items:center;text-align:center;font:35px/1.55 var(--kr);color:#fff;white-space:pre;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnNx{position:absolute;left:1135px;top:613px;width:0;height:0;border-style:solid;border-width:15px 0 15px 19px;border-color:transparent transparent transparent #a9c7ee;visibility:hidden}\n#scnNx.on{visibility:visible;animation:blink .8s steps(1) infinite}\n#scnLid,#scnLid>*{position:absolute;left:0;width:1280px;pointer-events:none}\n#scnLid{inset:0;display:none}\n#scnLidT{top:0;height:1120px}#scnLidT i{display:block;height:720px;background:#000}#scnLidT img,#scnLidB img{display:block;width:1280px;height:400px}#scnLidB img{height:393px}\n#scnLidB{top:0;height:1113px}#scnLidB i{display:block;height:720px;background:#000}\n#scnLidK{inset:0;height:720px;background:#000}\n#scnSkip{position:absolute;left:1046.7px;top:20px;width:200px;height:76.7px;filter:drop-shadow(0 0 6px rgba(0,180,255,.5))}\n#scnSkip:hover{filter:drop-shadow(0 0 10px rgba(120,220,255,.9))}\n#scnStart{position:absolute;left:1046.7px;top:102px;width:200px;text-align:center;font:16px/1 var(--pf);color:#fff;text-shadow:2px 2px 0 rgba(0,40,70,.8);pointer-events:none}   /* SKIP 아래 작은 안내: START 버튼 = 건너뛰기 */\n#scnFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}\n#ttl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:468px}   /* 로고는 캔버스의 게임기 화면 안에 그림 → 문구는 화면 안 로고 아래 (게임 좌표 y×4) */\n#ttlLogo{display:none}\n.ttlPress{margin-top:0;font:20px var(--pf);color:var(--yellow);animation:blink 1s steps(1) infinite;visibility:hidden}\n#ttl.ready .ttlPress{visibility:visible}\n.ttlPress{font-size:32px}\n@keyframes blink{50%{opacity:0}}\n",OP_HTML="<div id=\"cut\" hidden><canvas id=\"cutCv\"></canvas>\n    <div id=\"ttl\" hidden><img id=\"ttlLogo\" alt=\"KY Restaurant 2\"><div class=\"ttlPress\">PRESS ANY BUTTON</div></div><canvas id=\"cutFg\"></canvas></div>\n  <div id=\"scn\" hidden><div id=\"scnBg\"></div><img id=\"scnCap\" alt=\"\"><img id=\"scnBub\" alt=\"\"><div id=\"scnRows\"></div>\n    <div id=\"scnDlg\"><div class=\"nm\">양파쿵야</div><i class=\"sep\"></i><div class=\"tx\"></div></div><b id=\"scnNx\"></b>\n    <div id=\"scnLid\"><div id=\"scnLidT\"><i></i><img alt=\"\"></div><div id=\"scnLidB\"><img alt=\"\"><i></i></div><div id=\"scnLidK\"></div></div>\n    <img id=\"scnSkip\" alt=\"SKIP\"><div id=\"scnStart\">START ▶</div><div id=\"scnFade\"></div></div>";   /* 시나리오 · 타이틀 화면 (부스 그대로) */
 /* ===== 무대용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
    한 게임 인스턴스 = B {gid, g(부스 게임), rng(시드 난수), f(진행한 프레임 수), own(내 게임: 소리 · 곡)}
    · 모든 기기에서 같은 시드 + 같은 프레임별 입력 → 같은 화면 (다른 사람 게임은 입력 기록을 받아 그대로 재생)
@@ -2055,8 +2054,8 @@ const OP_CSS="#cut{position:absolute;inset:0;z-index:30;background:#000}\n#cutCv
 const BAT_CLS={dodge:Dodge,whack:Whack,dance:Dance,grow:Sprout};
 /* 무대용: 플레이 중 위 띠의 HI(하이스코어) 숨김 — 부스 hudBar 는 hi 가 null 이면 HI 를 그리지 않음 */
 {const hb=hudBar;hudBar=(g,W,o)=>hb(g,W,Object.assign({},o,{hi:null}));}/* 한 판 길이(초): 001 은 대전용 제한 시간 · 002 · 004 는 게임 안 제한 시간 · 003 은 곡 길이 */
-/* 003 무대용 곡 길이: 30마디(120 BPM → 1분 · 12/10) — 곡 파일은 44마디 그대로, 30마디째에서 끝냄 (커맨드 26마디 = 30 - 카운트 2 - 여운 2) */
-DN_SONG.bars=30;
+/* 003 무대용 곡 길이: 29마디(120 BPM → 58초 · 12/10) — 곡 파일은 44마디 그대로, 29마디째에서 끝냄 (커맨드 25마디 = 29 - 카운트 2 - 여운 2 · 난이도 표 turns 와 같음) */
+DN_SONG.bars=29;
 const BAT_SEC={dodge:60,whack:DV('whack','time'),grow:DV('grow','time'),dance:Math.ceil(DN_SONG.bars*4*60/DN_SONG.bpm)};
 function batRng(seed){let s=seed|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 /* 진짜 난수: 소리(효과음 잡음 · 곡) 같은 내 기기에서만 하는 일은 시드 난수를 쓰면 안 됨 → 다른 기기 재생과 난수 순서가 어긋나 장애물이 달라짐 */
@@ -2096,7 +2095,7 @@ function batStep(B,m,t){const G=B.g;feed(B.I,batHeld(m));
 /* 관전 설명창 데모: 게임이 스스로 자동 플레이 (입력 없음) */
 function batDemo(B){try{B.g.update([B.I]);}catch(e){}}
 function batStart(B){const G=B.g;
-  if(B.gid==='dance'){G.spb=60/DN_SONG.bpm;G.P.turns=Math.max(4,DN_SONG.bars-DN.COUNT_M-DN.END_M);if(!B.own)G.useSong=false;G.begin(0);G.api.sfx('start');}   /* 모두 곡과 같은 빠르기 · 길이 */
+  if(B.gid==='dance'){G.spb=60/DN_SONG.bpm;G.P.turns=Math.min(Math.round(DV('dance','turns')),Math.max(4,DN_SONG.bars-DN.COUNT_M-DN.END_M));if(!B.own)G.useSong=false;G.begin(0);G.api.sfx('start');}   /* 모두 곡과 같은 빠르기 · 길이 */
   else G.api.sfx('start');}
 /* 끝났는지: 목숨이 다 닳음 · 클리어 · 제한 시간 끝 (001 은 대전 제한 시간 BAT_SEC) */
 function batDone(B){const G=B.g;return!!(G.over||G.cleared||G.state==='end'||G.state==='fail'||(B.gid==='dodge'&&!B.prac&&B.f>=BAT_SEC.dodge*60));}   /* 연습은 001 제한 시간 없음 */
