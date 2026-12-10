@@ -1840,6 +1840,9 @@ const ScnBgm=(()=>{let ac=null,out=null,iv=0,step=0,next=0;
       step=0;next=ac.currentTime+.1;tick();iv=setInterval(tick,60);},
     stop(fade=.6){if(!out)return;clearInterval(iv);iv=0;const o=out;out=null;try{o.gain.cancelScheduledValues(ac.currentTime);o.gain.setValueAtTime(o.gain.value,ac.currentTime);o.gain.linearRampToValueAtTime(0,ac.currentTime+Math.max(.01,fade));}catch(e){}
       setTimeout(()=>{try{o.disconnect();}catch(e){}},fade*1000+400);}};})();
+/* 장면별 효과음 [부스/무대 공통]: 1컷 웅성웅성 · 2컷 식당 문 + 종 · 번쩍 컷~오락실 앞 은은한 반짝 (오락실 문 빛이 번지면 사라짐) */
+let SCN_FXI=-1;
+function scnFx(i){AU.sfx(i===0?'scnMurOn':'scnMurOff');if(i===1&&SCN_FXI!==1)AU.sfx('scnDoor');AU.sfx(i>=2&&i<=4?'scnShimOn':'scnShimOff');SCN_FXI=i;}
 const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,outN=30,lock=0,click=0,tr=null,blinkEnd=0,shk=0,outO=0;
   const q=id=>document.getElementById(id);
   function build(){if(el)return;el=q('scn');const bg=q('scnBg');
@@ -1854,7 +1857,7 @@ const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,
     el.addEventListener('pointerdown',()=>{if(!click)click=1;});}
   /* 글자를 미리 다 깔아 두고(보이지 않게) 하나씩 보이게 → 가운데 정렬이 흔들리지 않음 */
   function spans(box,txt){box.textContent='';const a=[];for(const ch of txt){if(ch==='\n'){box.appendChild(document.createElement('br'));continue;}const s=document.createElement('span');s.textContent=ch;box.appendChild(s);a.push(s);}return a;}
-  function go(n,cut){i=n;t=0;k=0;c=0;ct=0;doneT=-1;segs=[];const S=SCN[i];
+  function go(n,cut){i=n;t=0;k=0;c=0;ct=0;doneT=-1;segs=[];const S=SCN[i];scnFx(i);
     const ims=[...q('scnBg').children],prev=ims.find(m=>m.classList.contains('on')),cur=ims.find(m=>m.dataset.k===S.bg);
     for(const m of ims){m.style.transition=cut?'none':'';if(m!==prev){m.style.transform='';m.style.filter='';}}
     if(S.in==='open'&&cur){Object.assign(cur.style,{transition:'none',filter:'brightness(.2)'});void cur.offsetWidth;Object.assign(cur.style,{transition:'opacity 1.4s ease-out,filter 1.8s ease-out',filter:'none'});}
@@ -1871,11 +1874,12 @@ const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,
       const ic=new Image();ic.src=SCN_IMG[S.bg];ic.className='ic';ic.style.clipPath=`inset(${(y0/10.8).toFixed(2)}% 0 ${((1080-y1)/10.8).toFixed(2)}% 0)`;rows.appendChild(ic);   /* 이 줄 캐릭터 아이콘 = 검은 화면 그림에서 이 줄 높이만 */im.src=R.src;Object.assign(im.style,{left:x*2/3+'px',top:y*2/3+'px',width:R.w*2/3+'px',height:R.h*2/3+'px',clipPath:'inset(0 100% 0 0)'});
       rows.appendChild(im);segs.push({img:im,icon:ic,cuts:R.cuts,W:R.w,txt:[...R.txt],gap:r?SCN_ROWGAP:0,amp});});
     if(S.say){const two=S.say.includes('\n'),tx=D.querySelector('.tx');tx.innerHTML='<div></div>';D.style.top=(two?525.3:576)+'px';D.style.height=(two?152:103.3)+'px';segs.push({ch:spans(tx.firstChild,S.say),txt:S.say,dlg:1,gap:S.cap?20:0});}
+    if(i===0&&S.say)D.classList.add('on');   /* 무대용: 1컷은 그림과 대화박스가 같이 */
     q('scnLid').style.display='none';}
   /* 자막을 x(맨 아래 줄 기준)까지 비스듬히 보이게: 위쪽은 기울기만큼 더 오른쪽 */
   function capClip(x){if(x<=0)return 'polygon(0 0,0 0,0 100%,0 100%)';const W=762,H=62,b=(x/W*100).toFixed(2),t=((x+SCN_CAP_SL*H)/W*100).toFixed(2);return `polygon(-5% 0,${t}% 0,${b}% 100%,-5% 100%)`;}
   function typing(){return k<segs.length;}
-  function showAll(){for(const s of segs){if(s.cap)q('scnCap').style.clipPath='none';else if(s.img){s.img.style.clipPath='none';s.icon.style.transition='none';s.icon.style.opacity=1;s.iconOn=1;}else{for(const x of s.ch)x.classList.add('v');if(s.dlg)q('scnDlg').classList.add('on');}}k=segs.length;finish();}
+  function showAll(){for(const s of segs){if(s.cap)q('scnCap').style.clipPath='none';else if(s.img){if(s.amp&&!s.cr){s.cr=1;AU.sfx('scnCrash');}s.img.style.clipPath='none';s.icon.style.transition='none';s.icon.style.opacity=1;s.iconOn=1;}else{for(const x of s.ch)x.classList.add('v');if(s.dlg)q('scnDlg').classList.add('on');}}k=segs.length;finish();}
   function finish(){if(doneT<0){doneT=t;q('scnNx').classList.add('on');}}
   function step(){if(SCN[i].rows&&t<SCN_DARK0)return;   /* 검은 화면: 깜깜한 채로 1초 */
     if(t<(i===0?30:12))return;   /* 장면이 밝아지는 동안 잠깐 쉼 */
@@ -1885,9 +1889,9 @@ const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,
     if(s.icon){if(!s.iconOn){s.iconOn=1;s.icon.style.opacity=1;s.pre=SCN_ICON;if(SCN[i].suck){AU.sfx('suck');s.pre=90;}return;}if(s.pre==null)s.pre=SCN_ICON;if(s.pre>0){s.pre--;return;}}   /* 아이콘이 먼저 서서히 → 그다음 대사 */
     if(++ct<(s.icon?SCN_CPF_ROW:SCN_CPF))return;ct=0;
     if(s.cap){c++;q('scnCap').style.clipPath=capClip(SCN_CAP_CUTS[c-1]);if([...s.txt][c-1]!==' ')AU.sfx('key');if(c>=s.n){k++;c=0;q('scnCap').style.clipPath='none';}return;}
-    if(s.img){if(s.amp)shk=s.amp;c++;s.img.style.clipPath=`inset(0 ${((s.W-s.cuts[c-1])/s.W*100).toFixed(2)}% 0 0)`;if(s.txt[c-1]!==' ')AU.sfx('key');if(c>=s.cuts.length){k++;c=0;s.img.style.clipPath='none';}return;}
+    if(s.img){if(s.amp){shk=s.amp;if(!s.cr){s.cr=1;AU.sfx('scnCrash');}}c++;s.img.style.clipPath=`inset(0 ${((s.W-s.cuts[c-1])/s.W*100).toFixed(2)}% 0 0)`;if(s.txt[c-1]!==' ')AU.sfx('key');if(c>=s.cuts.length){k++;c=0;s.img.style.clipPath='none';}return;}
     const ch=s.ch[c];ch.classList.add('v');if(ch.textContent.trim())AU.sfx('key');if(++c>=s.ch.length){k++;c=0;}}
-  function leave(n){if(!out){out=1;outN=n;outO=+q('scnFade').style.opacity||0;ScnBgm.stop(n/60);}}   /* 이미 덮여 있던 만큼(outO)에서 이어서 어두워짐 → 전환 중에 SKIP 해도 아래 장면이 번쩍 비치지 않음 */
+  function leave(n){if(!out){out=1;outN=n;AU.sfx('scnFxOff');SCN_FXI=-1;outO=+q('scnFade').style.opacity||0;ScnBgm.stop(n/60);}}   /* 이미 덮여 있던 만큼(outO)에서 이어서 어두워짐 → 전환 중에 SKIP 해도 아래 장면이 번쩍 비치지 않음 */
   return{
     /* ── 무대용 (make_booth.py 가 부스 시나리오 안에 끼워 넣음 · 부스 파일은 그대로) ──
        무대용은 저절로 넘어가지 않음(SCN_WAIT=Infinity) · 화면 클릭 · 버튼은 무대용 진행 제어가 받아서 아래 함수로 넘김
@@ -1937,7 +1941,7 @@ const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,
     if(tr.k==='rows'){if(e===0)q('scnRows').style.opacity=0;if(e>=34){tr=null;go(tr_to,1);}return;}   /* 글자·아이콘이 스르르 사라진 뒤 (.35초 + 잠깐 깜깜) 다음 장면 */
     if(tr.k==='glow'){   /* 문에서 빛 (0~64 빛이 번지며 장면도 밝아짐) → 64~76 하얗게 · 76~94 하양→검정 · 100 다음 장면 · 112 끝 */
       const cur=[...q('scnBg').children].find(m=>m.classList.contains('on')),sm=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
-      if(e===0){AU.sfx('magic');ScnBgm.stop(1.4);q('scnNx').classList.remove('on');q('scnBub').classList.remove('on');q('scnDlg').classList.remove('on');}
+      if(e===0){AU.sfx('magic');AU.sfx('scnShimOff');ScnBgm.stop(1.4);q('scnNx').classList.remove('on');q('scnBub').classList.remove('on');}   /* 무대용: 대화박스는 빛이 화면을 덮을 때까지 유지 */
       if(e<64){const u=sm(e/64),R=90+1500*u*u;f.opacity=1;f.background=`radial-gradient(ellipse ${R*1.25}px ${R}px at 640px 330px,rgba(255,255,255,${(.35+.65*u).toFixed(3)}) 0,rgba(200,245,255,${(.85*u).toFixed(3)}) 45%,rgba(140,210,255,0) 100%)`;
         if(cur)cur.style.filter=`brightness(${(1+.9*u).toFixed(3)}) saturate(${(1+.3*u).toFixed(3)})`;}
       else if(e<76){f.background='#fff';f.opacity=1;}
@@ -1980,8 +1984,53 @@ const SFX=(()=>{let ac=null,sfxG=null,bgmG=null;const on=true;
     whoosh:()=>{noise(.3,.28,2600);tone(200,900,.26,'sine',.05);},   /* 시나리오: 장면이 휙 넘어갈 때 */
     magic:()=>{[1047,1175,1319,1568,1760,2093,2349,2637,3136,3520,4186].forEach((f,i)=>{tone(f,f,.6,'sine',.07,i*.05);tone(f*2,f*2,.3,'triangle',.018,i*.05+.012);});
       [0,.18,.36,.54].forEach((d,i)=>tone(4186+i*520,4186+i*520,.28,'sine',.03,.62+d));},   /* 시나리오: 오락실이 빛나며 드러날 때 샤랄라~ (반짝이는 음이 빠르게 올라가고 끝에 반짝반짝) */
+    /* 시나리오 장면 효과음 [부스/무대 공통] (직접 합성 · 효과음 볼륨을 따름)
+       scnMurOn/Off 1컷 웅성웅성 · scnDoor 2컷 식당 문 + 종 딸랑딸랑 · scnShimOn/Off 번쩍 컷~오락실 앞 은은한 반짝 · scnCrash 마지막 검은 화면 우당탕탕 쿵! · scnFxOff 모두 끔 */
+    ...(()=>{let mur=null,shim=null;const R=(a,b)=>a+Math.random()*(b-a);
+      const nbuf=sec=>{const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let k=0;k<n;k++)a[k]=Math.random()*2-1;return b;};
+      const env=(g,t,v,a,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d);};
+      /* 계속 나는 소리: vol 까지 fadeIn 초 동안 커짐 · tick 으로 70ms 씩 조금 앞까지 예약 */
+      function loop(vol,fadeIn,setup,tick){if(!ac||!on)return null;const g=ac.createGain(),t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+fadeIn);g.connect(sfxG);
+        const L={g,src:[],next:t+.05};setup(L);const run=()=>{while(L.next<ac.currentTime+.25){tick(L,L.next);L.next+=.07;}};run();L.iv=setInterval(run,70);return L;}
+      function end(L,fade){if(!L)return null;clearInterval(L.iv);const t=ac.currentTime;
+        try{L.g.gain.cancelScheduledValues(t);L.g.gain.setValueAtTime(L.g.gain.value,t);L.g.gain.linearRampToValueAtTime(0,t+fade);}catch(e){}
+        setTimeout(()=>{for(const s of L.src)try{s.stop();}catch(e){}try{L.g.disconnect();}catch(e){}},fade*1000+400);return null;}
+      /* 웅성웅성: 여러 사람 말소리(목소리 떨림 + 모음 울림 두 개를 무작위로) + 낮은 식당 소음 · 멀리서 들리게 높은 소리는 깎음 */
+      function murSet(L){L.lp=ac.createBiquadFilter();L.lp.type='lowpass';L.lp.frequency.value=2000;L.lp.connect(L.g);
+        const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(2);s.loop=true;f.type='bandpass';f.frequency.value=450;f.Q.value=.6;g.gain.value=.05;s.connect(f);f.connect(g);g.connect(L.g);s.start();L.src.push(s);}
+      function murTick(L,t){for(let n=Math.random()<.5?2:1;n>0;n--){if(Math.random()<.15)continue;const t0=t+R(0,.07),d=R(.08,.24),f0=R(95,250);
+        const o=ac.createOscillator(),g=ac.createGain(),a=ac.createBiquadFilter(),b=ac.createBiquadFilter(),bg=ac.createGain();o.type='sawtooth';
+        o.frequency.setValueAtTime(f0,t0);o.frequency.linearRampToValueAtTime(f0*R(.82,1.15),t0+d);a.type=b.type='bandpass';a.frequency.value=R(300,800);a.Q.value=5;b.frequency.value=R(900,2300);b.Q.value=7;bg.gain.value=.5;
+        o.connect(a);o.connect(b);a.connect(g);b.connect(bg);bg.connect(g);g.connect(L.lp);env(g,t0,R(.035,.08),.03,d);o.start(t0);o.stop(t0+d+.1);}}
+      /* 은은한 반짝: 높은 음이 드문드문 톡톡 + 메아리 (오락실 문 샤랄라~ 처럼 쭉 올라가지 않음) */
+      const SH=[2093,2349,2637,3136,3520,4186,4699,5274];
+      function shimSet(L){const dl=ac.createDelay(1),fb=ac.createGain(),lp=ac.createBiquadFilter();dl.delayTime.value=.23;fb.gain.value=.38;lp.type='lowpass';lp.frequency.value=5000;
+        L.in=ac.createGain();L.in.connect(L.g);L.in.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(L.g);}
+      function shimTick(L,t){if(Math.random()>.45)return;const f=SH[Math.floor(Math.random()*SH.length)],t0=t+R(0,.07),d=R(.6,1.1);
+        const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(L.in);env(g,t0,R(.018,.035),.02,d);o.start(t0);o.stop(t0+d+.1);
+        const o2=ac.createOscillator(),g2=ac.createGain();o2.type='triangle';o2.frequency.value=f*2;o2.connect(g2);g2.connect(L.in);env(g2,t0,.006,.01,d*.4);o2.start(t0);o2.stop(t0+d*.4+.1);}
+      const one=ms=>{const o=ac.createGain();o.connect(sfxG);setTimeout(()=>{try{o.disconnect();}catch(e){}},ms);return o;};
+      return{
+        scnMurOn:()=>{if(!mur)mur=loop(.9,1.5,murSet,murTick);},scnMurOff:()=>{mur=end(mur,1.2);},
+        scnShimOn:()=>{if(!shim)shim=loop(.9,1,shimSet,shimTick);},scnShimOff:()=>{shim=end(shim,1.2);},
+        scnFxOff:()=>{mur=end(mur,.4);shim=end(shim,.4);},
+        /* 식당 문: 손잡이 딸깍 + 문이 열리는 바람 → 문에 달린 작은 놋쇠 종 딸랑딸랑 (맑은 음 + 어긋난 배음) */
+        scnDoor:()=>{if(!ac||!on)return;const t=ac.currentTime,o=one(3500);
+          {const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(.05);f.type='bandpass';f.frequency.value=1800;f.Q.value=3;s.connect(f);f.connect(g);g.connect(o);env(g,t,.35,.002,.04);s.start(t);}
+          {const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(.7);f.type='lowpass';f.frequency.setValueAtTime(300,t+.03);f.frequency.linearRampToValueAtTime(900,t+.35);f.frequency.linearRampToValueAtTime(250,t+.7);
+            s.connect(f);f.connect(g);g.gain.setValueAtTime(0,t+.03);g.gain.linearRampToValueAtTime(.16,t+.3);g.gain.linearRampToValueAtTime(0,t+.7);g.connect(o);s.start(t+.03);}
+          [[.12,1],[.2,.75],[.31,.6],[.45,.45],[.62,.3],[.82,.18]].forEach(([d,v])=>{const t0=t+d,f=R(2050,2200);
+            [[1,.09,1.1],[2.32,.05,.7],[4.25,.03,.45],[6.63,.015,.3]].forEach(([m,a,dec])=>{const x=ac.createOscillator(),g=ac.createGain();x.type='sine';x.frequency.value=f*m;x.connect(g);g.connect(o);env(g,t0,a*v,.002,dec);x.start(t0);x.stop(t0+dec+.05);});});},
+        /* 우당탕탕 쿵!: 이것저것 부딪치며 구르는 소리 여러 번 → 마지막에 묵직하게 쿵 */
+        scnCrash:()=>{if(!ac||!on)return;const t=ac.currentTime,o=one(3000);
+          const hit=(t0,v,fc,low)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(.2);f.type='bandpass';f.frequency.value=fc;f.Q.value=1.2;s.connect(f);f.connect(g);g.connect(o);env(g,t0,v,.003,R(.07,.14));s.start(t0);
+            const x=ac.createOscillator(),xg=ac.createGain();x.type='sine';x.frequency.setValueAtTime(low,t0);x.frequency.exponentialRampToValueAtTime(low*.4,t0+.13);x.connect(xg);xg.connect(o);env(xg,t0,v*.9,.003,.13);x.start(t0);x.stop(t0+.2);};
+          [[0,.5,R(700,1400),190],[.1,.4,R(1200,2400),150],[.19,.45,R(500,1000),170],[.31,.38,R(900,2000),140],[.4,.42,R(600,1300),160],[.55,.3,R(1000,2200),130]].forEach(a=>hit(t+a[0],a[1],a[2],a[3]));
+          [.06,.24,.46].forEach(d=>{const x=ac.createOscillator(),g=ac.createGain();x.type='square';x.frequency.value=R(650,1250);x.connect(g);g.connect(o);env(g,t+d,.05,.002,.06);x.start(t+d);x.stop(t+d+.1);});   /* 쨍그랑 */
+          const k=t+.78;{const x=ac.createOscillator(),g=ac.createGain();x.type='sine';x.frequency.setValueAtTime(110,k);x.frequency.exponentialRampToValueAtTime(36,k+.55);x.connect(g);g.connect(o);env(g,k,.75,.004,.6);x.start(k);x.stop(k+.7);}   /* 쿵 */
+          {const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(.5);f.type='lowpass';f.frequency.value=380;s.connect(f);f.connect(g);g.connect(o);env(g,k,.6,.003,.4);s.start(k);}}};})(),
   });
-  return{init,play(n){if(!AU.on||!ac)return;if(S[n])S[n]();},ctx:()=>ac,bus(){if(bgmG)bgmG.gain.value=AU.on?.2:0;return bgmG;}};})();   /* bus = 시나리오 오르골 BGM (소리 끔이면 0) */
+  return{init,play(n){if(!ac||!AU.on&&!/Off$/.test(n))return;if(S[n])S[n]();},ctx:()=>ac,bus(){if(bgmG)bgmG.gain.value=AU.on?.2:0;return bgmG;}};})();   /* bus = 시나리오 오르골 BGM (소리 끔이면 0) */
 const OP_CSS="#cut{position:absolute;inset:0;z-index:30;background:#000}\n#cutCv,#cutFg{position:absolute;inset:0;width:1280px;height:720px;image-rendering:pixelated}\n#cutFg{pointer-events:none}   /* 타이틀 앞 레이어: 관객 뒤통수 · 처음 흰 빛 → PRESS ANY BUTTON 문구(#ttl)보다 앞 */\n/* 오프닝 시나리오 (타이틀 앞): 원본 1920x1080 그림을 무대 1280x720 에 맞춤 (좌표 = 원본 x 2/3) */\n#scn{position:absolute;inset:0;z-index:31;background:#000;overflow:hidden;cursor:pointer;user-select:none}\n#scnBg>div{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;transition:opacity .45s}\n#scnBg>div.on{opacity:1}\n#scnRows{transition:opacity .35s}\n#scnBg img{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scnBg img.px{image-rendering:pixelated}\n#scnBg .bl{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;animation:scnBlush 3.4s ease-in-out infinite}\n#scnBg .bl i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,70,95,.85),rgba(255,70,95,.45) 55%,rgba(255,70,95,0));mix-blend-mode:multiply}\n@keyframes scnBlush{0%,100%{opacity:0}50%{opacity:.55}}\n#scnBg .vg{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scn.blink{background:transparent;pointer-events:none;cursor:default}\n#scn.blink>:not(#scnLid){display:none}\n#scnCap{position:absolute;left:53.3px;top:41.3px;width:508px;height:41.3px}\n#scnBub{position:absolute;left:290.7px;top:127.3px;width:262px;height:176px;transform-origin:70% 100%;opacity:0;transform:scale(.3)}\n#scnBub.on{opacity:1;transform:scale(1);transition:transform .32s cubic-bezier(.3,1.8,.5,1),opacity .12s}\n#scnRows img{position:absolute}\n#scnRows img.ic{left:0;top:0;width:1280px;height:720px;image-rendering:pixelated;opacity:0;transition:opacity .9s ease-in}\n#scnDlg .tx span{visibility:hidden}\n#scnDlg .tx span.v{visibility:visible}\n#scnDlg{position:absolute;left:94.7px;width:1092px;border-radius:13px;background:linear-gradient(#0a8dc4,#0870a6 45%,#06506f);\n  box-shadow:0 0 14px 2px rgba(120,220,255,.45),inset 0 1px 0 rgba(255,255,255,.25);opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s,top .25s,height .25s}\n#scnDlg.on{opacity:1;transform:none}\n#scnDlg .nm{position:absolute;left:0;top:0;bottom:0;width:281px;display:grid;place-items:center;font:36px/1 var(--kr);color:#fff;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnDlg .sep{position:absolute;left:281px;top:9px;bottom:9px;width:2px;background:linear-gradient(transparent,rgba(255,255,255,.75) 40%,rgba(255,255,255,.75) 60%,transparent)}\n#scnDlg .tx{position:absolute;left:283px;right:0;top:0;bottom:0;display:grid;place-items:center;text-align:center;font:35px/1.55 var(--kr);color:#fff;white-space:pre;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnNx{position:absolute;left:1135px;top:613px;width:0;height:0;border-style:solid;border-width:15px 0 15px 19px;border-color:transparent transparent transparent #a9c7ee;visibility:hidden}\n#scnNx.on{visibility:visible;animation:blink .8s steps(1) infinite}\n#scnLid,#scnLid>*{position:absolute;left:0;width:1280px;pointer-events:none}\n#scnLid{inset:0;display:none}\n#scnLidT{top:0;height:1120px}#scnLidT i{display:block;height:720px;background:#000}#scnLidT img,#scnLidB img{display:block;width:1280px;height:400px}#scnLidB img{height:393px}\n#scnLidB{top:0;height:1113px}#scnLidB i{display:block;height:720px;background:#000}\n#scnLidK{inset:0;height:720px;background:#000}\n#scnSkip{position:absolute;left:1046.7px;top:20px;width:200px;height:76.7px;filter:drop-shadow(0 0 6px rgba(0,180,255,.5))}\n#scnSkip:hover{filter:drop-shadow(0 0 10px rgba(120,220,255,.9))}\n#scnFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}\n#ttl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:468px}   /* 로고는 캔버스의 게임기 화면 안에 그림 → 문구는 화면 안 로고 아래 (게임 좌표 y×4) */\n#ttlLogo{display:none}\n.ttlPress{margin-top:0;font:20px var(--pf);color:var(--yellow);animation:blink 1s steps(1) infinite;visibility:hidden}\n#ttl.ready .ttlPress{visibility:visible}\n.ttlPress{font-size:32px}\n@keyframes blink{50%{opacity:0}}\n",OP_HTML="<div id=\"cut\" hidden><canvas id=\"cutCv\"></canvas>\n    <div id=\"ttl\" hidden><img id=\"ttlLogo\" alt=\"KY Restaurant 2\"><div class=\"ttlPress\">PRESS ANY BUTTON</div></div><canvas id=\"cutFg\"></canvas></div>\n  <div id=\"scn\" hidden><div id=\"scnBg\"></div><img id=\"scnCap\" alt=\"\"><img id=\"scnBub\" alt=\"\"><div id=\"scnRows\"></div>\n    <div id=\"scnDlg\"><div class=\"nm\">양파쿵야</div><i class=\"sep\"></i><div class=\"tx\"></div></div><b id=\"scnNx\"></b>\n    <div id=\"scnLid\"><div id=\"scnLidT\"><i></i><img alt=\"\"></div><div id=\"scnLidB\"><img alt=\"\"><i></i></div><div id=\"scnLidK\"></div></div>\n    <img id=\"scnSkip\" alt=\"SKIP\"><div id=\"scnFade\"></div></div>";   /* 시나리오 · 타이틀 화면 (부스 그대로) */
 /* ===== 무대용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
    한 게임 인스턴스 = B {gid, g(부스 게임), rng(시드 난수), f(진행한 프레임 수), own(내 게임: 소리 · 곡)}
@@ -2056,7 +2105,7 @@ function batPause(on){on=!!on;if(on===batPz)return;batPz=on;try{if(!DN_SND.ac)re
 return{W:224,H:288,SEC:BAT_SEC,pause:batPause,KEYS,out:batOut,icon:batIcon,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
   sfxInit:()=>SFX.init(),setGame:x=>{game=x;},
   /* 오프닝 시나리오 · 타이틀 (부스 그대로 · core.js 의 OP 가 진행): mode = 부스 화면 상태 ('scn' 시나리오 · 'title' 타이틀 → 눈 깜빡임이 타이틀 위에서만 돎) */
-  op:{Scn,Title,ScnBgm,css:OP_CSS,html:OP_HTML,W:CUT_W,H:CUT_H,V:TTL_VIEW,setMode:v=>{mode=v;}},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
+  op:{Scn,Title,ScnBgm,fxOff:()=>SFX.play('scnFxOff'),css:OP_CSS,html:OP_HTML,W:CUT_W,H:CUT_H,V:TTL_VIEW,setMode:v=>{mode=v;}},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
   /* 관전 화면(큰 화면)용 003 곡: 시작 신호에 맞춰 처음부터 (곡이 아직 준비 안 됐으면 false) */
   watchSong(){try{if(!DN_SND.init())return false;DN_SND.loadSong();if(!DN_SND.songReady()||!AU.on)return false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(DN_SND.ac.currentTime+.12,DN_SND.song.offset,null);return true;}catch(e){return false;}}};
 
