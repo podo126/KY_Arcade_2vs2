@@ -3173,7 +3173,7 @@ function onDir(d){if(OSK){oskDir(d);return;}if(ctlOn()){if(d===4){if(ctlList().i
   spatialMove(d);}
 /* 방에서 나가기: 실수로 눌러도 바로 나가지 않게 2.5초 안에 한 번 더 */
 let LEAVE_AT=0;
-function askLeave(){const n=performance.now();if(n-LEAVE_AT<2500){LEAVE_AT=0;AU.sfx('move');leaveToMain();return;}LEAVE_AT=n;toast('한 번 더 누르면 메인으로 나갑니다',2500);}
+function askLeave(){const n=performance.now();if(n-LEAVE_AT<2500){LEAVE_AT=0;AU.sfx('move');NET.auto=false;leaveToMain();return;}LEAVE_AT=n;toast('한 번 더 누르면 메인으로 나갑니다',2500);}
 /* ---------- 패드용 글자판 (메인 화면 ID · PW): 칸에서 패드 버튼을 누르면 열림 (키보드는 입력칸에 바로 입력) ---------- */
 const OSK_CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.'.split('').concat(['←','OK']),OSK_COL=10;
 let OSK=null;
@@ -3197,7 +3197,7 @@ function act(a,src){if(a&&a.startsWith('char:')){pickChar(a.slice(5));return;}
   case 'settings':openSettings();break;
   case 'back':closeSettings();break;
   case 'ready':lobbyReady();break;
-  case 'home':leaveToMain();break;
+  case 'home':NET.auto=false;leaveToMain();break;
   case 'flt':CFG.filter=!CFG.filter;LS.set('filter2',CFG.filter);applyFilter();openSettings(true);break;
   case 'snd':CFG.sound=!CFG.sound;LS.set('sound',CFG.sound);AU.vol();openSettings(true);break;
 }}
@@ -3223,12 +3223,12 @@ function enterCode(){const p=$('passIn').value.trim().toUpperCase();if(p!==STAGE
   LS.set('pass',p);enterRoom(p===OP_PASS?'op':'spectator');}   /* 맞으면 이 기기에 기억 (다음부터 [코드로 입장] 만) */
 async function enterRoom(role){const op=role==='op';if(op)role='spectator';
   if(role==='player'&&!needName())return;   /* 관전 · 진행자는 닉네임 없이 */toast('입장하는 중…',8000);
-  NET.op=op?1:0;NET.rj=0;
+  NET.op=op?1:0;NET.rj=0;NET.auto=role==='spectator';   /* auto: 관전 · 진행자는 끊기면 저절로 다시 들어감 (직접 나가면 끔) */
   try{await NET.connect(STAGE_ROOM,role,'any');$('toast').style.display='none';initLobby();}catch(e){toast(netErr(e),4000);}}
 /* 진행자는 먼저 들어온 OP_MAX 대만: 접속자 목록이 바뀔 때마다 확인 → 넘치면 이 기기는 나감 (on 을 먼저 꺼서 자동 재접속도 안 함) */
 function opOver(){if(!NET.on||!NET.op)return false;
   const ops=NET.readMembers().filter(m=>m.op),L=ops.filter(m=>!ops.some(x=>x.uid&&x.uid===m.uid&&x.t>m.t)),i=L.findIndex(m=>m.id===NET.id);if(i<OP_MAX)return false;   /* 같은 기기(uid)의 예전 접속(새로고침 · 재입장 전 · 아직 서버에 남은 것)은 세지 않음 → 진행자 기기가 다시 들어와도 자리가 있음 */
-  NET.on=false;NET.close();leaveToMain();toast(`진행자 기기는 ${OP_MAX}대까지 접속할 수 있습니다`,4000);return true;}
+  NET.on=false;NET.auto=false;NET.close();leaveToMain();toast(`진행자 기기는 ${OP_MAX}대까지 접속할 수 있습니다`,4000);return true;}
 function netErr(e){return{full:'방이 가득 찼습니다',timeout:'서버 응답이 없습니다. 잠시 후 다시 시도해 주세요',url:'서버 주소 설정 오류',closed:'서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요'}[e]||'연결 오류: '+e;}
 function closeSettings(){show('main');}   /* 설정은 메인에서만 */
 function openSettings(keep){$('setFlt').textContent='화면 필터: '+(CFG.filter?'켬':'끔');$('setSnd').textContent='사운드: '+(CFG.sound?'켬':'끔');if(!keep)show('settings');}
@@ -3340,8 +3340,21 @@ function onMembers(wasHost){
   lobbyUpd();}
 function onNetLost(){const spec=NET.role==='spectator';toast('서버 연결이 끊겼습니다',4000);if(!(GAME&&GAME.local))leaveToMain();if(spec)specRejoin(0);}
 /* 관전 PC: 연결이 끊기면 저절로 다시 관전으로 들어감 (2초마다 · 약 1분) → 들어오자마자 방장이 지금 단계(오프닝 · 설명 · 플레이 · 결과 · 최종)를 보내 줌 */
-function specRejoin(n){if(NET.on||n>30||screen!=='main')return;toast('관전 화면 다시 연결하는 중…',2500);setTimeout(async()=>{if(NET.on||screen!=='main')return;
-  try{await NET.connect(STAGE_ROOM,'spectator','any');NET.rj=1;$('toast').style.display='none';initLobby();}catch(e){specRejoin(n+1);}},2000);}
+/* 12/10: 진행자는 시도 횟수 제한 없음 (관전은 약 1분) · 한 번에 하나만 (화면이 다시 보일 때 등 여러 곳에서 불러도 겹치지 않게) · 직접 나간 기기(auto 꺼짐)는 다시 들어가지 않음 */
+let RJ_T=0,RJ_BUSY=false;
+function specRejoin(n){if(NET.on||!NET.auto||screen!=='main'||RJ_BUSY||(!NET.op&&n>30))return;clearTimeout(RJ_T);toast(NET.op?'진행자 기기 다시 연결하는 중…':'관전 화면 다시 연결하는 중…',2500);
+  RJ_T=setTimeout(async()=>{if(NET.on||!NET.auto||screen!=='main'||RJ_BUSY)return;RJ_BUSY=true;
+    try{await NET.connect(STAGE_ROOM,'spectator','any');RJ_BUSY=false;NET.rj=1;$('toast').style.display='none';initLobby();}catch(e){RJ_BUSY=false;specRejoin(n+1);}},n?2000:300);}
+/* 연결 확인 (12/10): 휴대폰 화면이 꺼졌다 켜지거나 와이파이가 잠깐 끊기면, 연결이 죽었는데도 한동안(30초~1분) 모름 → 컨트롤러를 눌러도 아무 일도 안 일어남
+   → 2초마다 · 화면이 다시 보일 때 · 진행자 버튼을 누를 때 확인해서, 죽어 있으면 바로 끊김 처리 → 관전 · 진행자는 곧바로 다시 들어감 (진행 상황은 방장이 보내 줌)
+   · 플레이어는 여기서 끊지 않음 (서버 쪽 자동 재연결에 맡김 · 끊기면 기존처럼 메인 → 같은 ID 로 다시 들어오면 제자리) */
+function netAlive(){if(!NET.on||!NET.ch)return false;if(window.__FAKE_RT)return NET.ch.joined!==false;
+  try{const r=SBC&&SBC.realtime;return(!r||!r.isConnected||r.isConnected())&&(NET.ch.state==null||NET.ch.state==='joined');}catch(e){return true;}}
+let NET_BAD=0;
+function netCheck(now){if(!NET.on||NET.role!=='spectator')return true;if(netAlive()){NET_BAD=0;return true;}if(!now&&++NET_BAD<2)return true;   /* 잠깐(2초 미만) 다시 붙는 중이면 기다림 */
+  NET_BAD=0;NET.on=false;NET.close();onNetLost();return false;}
+setInterval(()=>netCheck(false),2000);
+for(const ev of['visibilitychange','online','pageshow','focus'])addEventListener(ev,()=>{if(document.visibilityState!=='visible')return;netCheck(true);if(!NET.on)specRejoin(0);});
 /* 방장 이어받기: 받아 둔 화면 상태(마지막 장면) · 입력 기록 · 경기 기록(MATCH)으로 방장 계산을 이어서 맡음
    · AI 자리: 받아 둔 기록 끝까지 재생한 뒤 이 기기가 AI 입력을 만듦 · 사람 자리: 플레이어가 새 방장에게 기록을 보냄 */
 function hostTakeover(){if(!GAME||GAME.host||GAME.local||screen==='result')return;   /* 최종 결과 중: 게임은 이어받지 않음 (FIN_F 로 결과 화면 · 진행 제어 [대기방으로] 만) */
@@ -3592,6 +3605,7 @@ function renderCtl(){opcRender();const L=ctlList(),k=L.join(),box=$('ctl');box.h
   $('ctlBtns').innerHTML=L.map(c=>`<div class="btn fr-item tb ic${CTL_P.has(c)||screen==='result'&&c==='lobby'?' pri':''}" data-act="ctl:${c}" title="${CTL_NAME[c]}">${c==='start'?'START!':CTL_SVG[c]||CTL_NAME[c]}</div>`).join('');
   const B=btns(),pri=ctlPri();if(pri!==CTL_PRI){CTL_MV=false;CTL_PAT=performance.now();}let i=pri&&pri!==CTL_PRI?-1:B.findIndex(b=>b.dataset.act===ca);CTL_PRI=pri;if(i<0)i=B.findIndex(b=>b.dataset.act&&b.dataset.act.startsWith('ctl:'));   /* 새 진행 버튼이 나오면 커서를 그 버튼으로 */if(i>=0&&(screen!=='lobby'||NET.role==='spectator')){sel=i;}paintSel();}
 function sendCtl(c){if(c==='np'||c==='pp'&&screen==='game'&&GAME&&GAME.intro>0){introFlip(c==='np'?1:-1);return;}   /* 설명 넘기기: 이 화면에서만 (그 밖의 [◀ 이전] 은 방장이 실행) */
+  if(NET.op&&NET.on&&!netCheck(true))return;   /* 연결이 죽어 있으면 조용히 무시하지 않고 바로 다시 연결 (안내 문구) */
   if(!NET.on||!NET.op)return;if(!NET.hostId){toast('방에 플레이어가 없습니다');return;}
   if(['restart','lobby','sk'].includes(c)){const n=performance.now();if(CTL_ASK!==c||n-CTL_AT>2500){CTL_ASK=c;CTL_AT=n;toast(`한 번 더 누르면 [${CTL_NAME[c]}]`,2500,true);return;}CTL_ASK='';}   /* 되돌릴 수 없는 것은 두 번 */
   if(NET.isHost){if(!ctlDup(c==='last'?'next':c,NET.id))hostCtl(c==='last'?'next':c,NET.id);return;}   /* 진행자 기기가 방장이면 (송출 · 플레이어가 없을 때) 바로 실행 */
