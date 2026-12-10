@@ -8,9 +8,15 @@
       adv(){if(!el||el.hidden||out||tr||lock>0)return false;if(typing())showAll();else next();return true;},
       /* 건너뛰기: 바로 타이틀로 (부스 SKIP 과 같음) */
       skip(){if(!el||el.hidden||out)return;AU.sfx('select');if(tr){tr=null;q('scnFade').style.background='';}leave(18);},
+      /* 이전 (진행 제어 [◀ 이전] · 12/10): 한 장면 앞으로 (전환 중이면 지금 장면을 처음부터) */
+      prev(){if(!el||el.hidden||out)return false;this.jump(tr?i:Math.max(0,i-1));return true;},
+      /* n 번 장면으로 바로 (전환 · 빛 효과를 걷고) · 오르골 BGM 은 그 장면에 맞춤 (오락실 문 빛(glow) 뒤 장면은 BGM 없음) */
+      jump(n){if(!el||el.hidden||out)return;n=Math.max(0,Math.min(SCN.length-1,n));const gl=m=>SCN.slice(0,m).some(s=>s.out==='glow'),was=!(tr&&tr.k==='glow')&&!gl(i);
+        tr=null;const f=q('scnFade').style;f.background='';f.opacity=0;q('scnRows').style.opacity='';for(const m of q('scnBg').children){m.style.filter='';m.style.transform='';}
+        go(n,1);if(gl(n))ScnBgm.stop(.3);else if(!was)ScnBgm.start();},
       /* 방장 장면(n · full · end)에 맞춤: 바로 다음 장면이면 똑같이 전환 · 많이 어긋났으면 그 장면으로 바로 (전환 중이면 끝난 뒤 다시) */
       sync(n,full,end){if(!el||el.hidden||out||tr)return;
         if(end||n>=SCN.length){if(i<SCN.length-1)go(SCN.length-1,1);if(typing())showAll();next();return;}   /* 마지막 장면을 넘김 → 깜깜해진 뒤 타이틀 */
         if(n===i){if(full&&typing())showAll();return;}
         if(n===i+1){if(typing())showAll();next();return;}
-        q('scnFade').style.background='';q('scnFade').style.opacity=0;go(n,1);if(SCN.slice(0,n).some(s=>s.out==='glow'))ScnBgm.stop(.6);if(full)showAll();}},
+        this.jump(n);if(full)showAll();}},   /* 앞 · 뒤 어느 쪽이든 (이전 포함) */

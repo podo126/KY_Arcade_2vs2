@@ -18,9 +18,7 @@
     <h1 class="title ol">미니게임 배틀</h1>
     <div class="menu">
       <div class="field fr btn" data-act="kb:nameIn"><label>ID</label><input id="nameIn" maxlength="10" placeholder="크리에이터 명" autofocus></div>
-      <div class="field fr btn" data-act="kb:passIn"><label>PW</label><input id="passIn" type="password" maxlength="12" placeholder="YCC1211" autocomplete="off" autocapitalize="characters"></div>
       <div class="btn fr-item" data-act="enter">입장하기</div>
-      <div class="btn fr-item" data-act="watch">관전하기 (큰 화면용)</div>
       <div class="btn fr-item" data-act="settings">설정</div>
     </div>
     <div class="hint">레버 <span class="kk">↑</span><span class="kk">↓</span> 선택 · <i class="kp kp-a">X</i> 결정 · 칸에서 <i class="kp kp-a">X</i> → 글자판</div>
@@ -29,7 +27,7 @@
   <section class="scr" id="scr-char">
     <div class="rm-head"><span class="ol">캐릭터 선택</span></div>
     <div id="charList"></div>
-    <div class="hint">레버 <span class="kk">←</span><span class="kk">→</span> 선택 · <i class="kp kp-a">X</i> 결정 · <i class="kp kp-b">Y</i> 나가기</div>
+    <div class="hint">[선착순] 중복 선택 불가입니다</div>
   </section>
   <!-- 대기방: 닉네임 · 캐릭터 · READY(방장은 START) 만 -->
   <section class="scr" id="scr-lobby">
@@ -71,6 +69,8 @@
       <div class="btn fr-item" id="setSnd" data-act="snd"></div>
       <div class="btn fr-item" id="setFlt" data-act="flt"></div>
       <div class="btn fr-item" data-act="fs">전체 화면</div>
+      <div class="field fr btn" data-act="kb:passIn"><label>코드</label><input id="passIn" type="password" maxlength="12" placeholder="관전 · 진행자 코드" autocomplete="off" autocapitalize="characters"></div>
+      <div class="btn fr-item" data-act="code">코드로 입장</div>
       <div class="btn fr-item" data-act="back">닫기</div>
     </div>
     <div class="hint">레버 <span class="kk">↑</span><span class="kk">↓</span> 선택 · <i class="kp kp-a">X</i> 결정 · <i class="kp kp-b">Y</i> 닫기</div>

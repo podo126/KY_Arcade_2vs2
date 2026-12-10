@@ -444,3 +444,25 @@ body.opc #ctl,body.opc #homeBtn,body.opc #netst{display:none!important}
 /* 최종 결과 두구두구: 가려진 1위 칸 흔들림 (칸 자리 transform 은 그대로 · translate 로 따로) */
 #resBox .rrow.shk{animation:finshk .1s steps(2) infinite}
 @keyframes finshk{0%{translate:-4px 0}50%{translate:4px -2px}}
+
+/* ===== 12/10 패치 ===== */
+/* 진행자 컨트롤러: 가로 · 세로 어느 쪽으로 들어도 (세로 = 무대 720x1280 · 버튼을 위아래로) */
+body.opc #rot{display:none!important}
+body.port #stage{width:720px;height:1280px}
+body.port #opc{gap:36px;padding:0 30px}
+body.port #opcSt{font-size:32px;text-align:center;max-width:660px;line-height:1.4}
+body.port #opcMain{flex-direction:column;gap:28px}
+body.port #opcPrev{width:640px;height:200px}
+body.port #opcNext{width:640px;height:440px}
+body.port #opcSub{flex-wrap:wrap;justify-content:center;max-width:680px;gap:14px}
+/* 설명창(플레이어 · 관전 같은 배치): 뒤 게임 캔버스는 왼쪽 게임 테두리만 보이게 → 어두운 바탕이 설명창 · 게임 칸 밖으로 삐져나오지 않음 */
+body.intro:not(.specwide) #gc{clip-path:inset(4px 536px 2px 4px);box-shadow:none;background:transparent}
+body:not(.specwide) #intro{background:transparent}
+/* 최종 결과: 캐릭터 칸을 넓혀 잘리지 않게 (가운데) · 긴 이름은 칸 안에서 좌우로 흘러감 */
+#resBox.fin .ci{flex:none;width:128px;height:68px;overflow:visible;align-items:center;justify-content:center}
+#resBox.fin .nm{flex:none;text-overflow:clip}
+#resBox.fin .nm .mq{display:inline-block;white-space:nowrap}
+#resBox.fin .nm.mq-on .mq{animation:mq var(--t,4s) ease-in-out infinite alternate}
+@keyframes mq{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--d,0))}}
+body.intro:not(.specwide) #intro{top:94px;height:534px}   /* 설명창 위아래를 왼쪽 게임 테두리에 맞춤 */
+body:not(.specwide) #intro .intro-in{width:100%}   /* 설명창 칸 크기 고정 (게임마다 내용 길이가 달라도 같은 자리 · 같은 크기) */
