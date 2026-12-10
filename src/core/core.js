@@ -88,7 +88,7 @@ const AU=(()=>{let ac=null,master=null,bgmG=null,bgmS=null,want=false;const BUF=
   function init(){if(ac){if(ac.state==='suspended')ac.resume();return;}try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=CFG.sound&&!OPC_MUTE?.5:0;master.connect(ac.destination);
     bgmG=ac.createGain();bgmG.gain.value=.35;bgmG.connect(master);
     for(const k in SND){const b=Uint8Array.from(atob(SND[k]),c=>c.charCodeAt(0)).buffer;ac.decodeAudioData(b).then(x=>{BUF[k]=x;if(k==='bgm'&&want)bgm(true);}).catch(()=>{});}}catch(e){}}
-  function bgm(on){want=on;if(bgmS){try{bgmS.stop();}catch(e){}bgmS=null;}if(!on||!ac||!BUF.bgm)return;bgmS=ac.createBufferSource();bgmS.buffer=BUF.bgm;bgmS.loop=true;bgmS.connect(bgmG);bgmS.start();}
+  function bgm(on){if(on&&want&&bgmS)return;   /* 이미 나오는 중이면 그대로 (처음부터 다시 틀지 않음) */want=on;if(bgmS){try{bgmS.stop();}catch(e){}bgmS=null;}if(!on||!ac||!BUF.bgm)return;bgmS=ac.createBufferSource();bgmS.buffer=BUF.bgm;bgmS.loop=true;bgmS.connect(bgmG);bgmS.start();}
   function tone(f,d,type='square',v=.06,f2){if(!ac)return;const o=ac.createOscillator(),gg=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.linearRampToValueAtTime(f2,t+d);
     gg.gain.setValueAtTime(v,t);gg.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d);}
   function noise(d,v=.15,hp=800){if(!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
@@ -372,11 +372,11 @@ function matchInfo(){return{i:MATCH.i,n:MATCH.order.length};}   /* 설명창의 
 function startMatchGame(){const gid=MATCH.order[MATCH.i],slots=MATCH.i>0&&GAME&&GAME.slots?GAME.slots.map(s=>({...s})):MATCH.slots;
   startHost(gid,slots,isLocal());GAME.match=matchInfo();GAME.seed=GAME.sim.seed;if(!isLocal()){NET.send({t:'start',slots:GAME.slots,gid,M:GAME.match,seed:GAME.seed,MT:MATCH});sendFull();
     NET.send({t:'s',g:GAME.gid,S:GAME.sim.snap(true),ev:[],ai:GAME.slots.map(s=>s.left?2:0)});}toGame();}   /* 첫 장면 한 장: 다른 기기의 설명창 뒤 화면 */
-function toLobby(){opHide();NET.unkeep();FIN_F=null;GAME=null;RES_AT=0;AU.bgm(false);FIN_T.forEach(clearTimeout);FIN_T=[];$('resFx').hidden=true;
+function toLobby(){opHide();NET.unkeep();FIN_F=null;GAME=null;RES_AT=0;FIN_T.forEach(clearTimeout);FIN_T=[];$('resFx').hidden=true;
   if(isLocal()){LOBBY.slots.forEach(s=>{if(s)s.ready=false;});show('lobby');renderLobby();focusMain();return;}
   if(NET.isHost){if(!LOBBY)LOBBY={slots:[null,null,null,null]};LOBBY.slots=LOBBY.slots.map(s=>s&&s.bot?null:s);LOBBY.slots.forEach(s=>{if(s)s.ready=false;});syncSlots();pushLobby();}show('lobby');lobbyUpd();focusMain();}
 function backToRoom(){if(isLocal()){toLobby();return;}if(!NET.isHost)return;NET.send({t:'tolobby'});toLobby();}
-function leaveToMain(){opHide();FIN_F=null;NET.close();GAME=null;LOBBY=null;MATCH=null;RES_AT=0;OSK=null;$('osk').hidden=true;FIN_T.forEach(clearTimeout);FIN_T=[];$('resFx').hidden=true;AU.bgm(false);show('main');}
+function leaveToMain(){opHide();FIN_F=null;NET.close();GAME=null;LOBBY=null;MATCH=null;RES_AT=0;OSK=null;$('osk').hidden=true;FIN_T.forEach(clearTimeout);FIN_T=[];$('resFx').hidden=true;show('main');}
 function onMembers(wasHost){
   if(opOver())return;
   if(wasHost===NET.id&&!NET.isHost&&!GAME&&!OP){LOBBY=null;lobbyAsk();}   /* 잠깐 방장으로 보였다가 아님 (재접속 직후) → 진짜 방장에게 지금 진행 상황을 받음 */
@@ -723,7 +723,7 @@ let FIN_T=[],FIN_F=null,FIN_G=[],FIN_N=0;const FIN_H=82;   /* FIN_F = 지금 보
 function finGroups(F){const rk=finRanks(F),G=[];F.order.slice().reverse().forEach(i=>{const g=G.find(x=>x.r===rk[i]);if(g)g.l.push(i);else G.push({r:rk[i],l:[i]});});return G;}
 const finLabel=()=>{const g=FIN_G[FIN_N];return g?g.r+'위 공개':'';};
 function finRanks(F){const rk=[0,0,0,0];let prev=null,rank=0;F.order.forEach((i,r)=>{const key=F.tot[i]+'/'+F.first[i];if(key!==prev){rank=r+1;prev=key;}rk[i]=rank;});return rk;}
-function showFinal(F,n){FIN_F=F;FIN_G=finGroups(F);FIN_N=0;AU.bgm(false);show('result');document.body.classList.toggle('specfin',NET.on&&NET.role==='spectator');   /* 관전(송출) 최종 결과: 크게 */
+function showFinal(F,n){FIN_F=F;FIN_G=finGroups(F);FIN_N=0;show('result');document.body.classList.toggle('specfin',NET.on&&NET.role==='spectator');   /* 관전(송출) 최종 결과: 크게 */
   {const h=document.querySelector('#scr-result [data-act=home]');if(h)h.parentElement.style.display=F.local?'':'none';}   /* 온라인은 메인으로 버튼 없음 (12/10 · 대기방은 진행 제어로) */FIN_T.forEach(clearTimeout);FIN_T=[];RES_AT=0;const fx=$('resFx');fx.hidden=true;fx.className='';
   $('resTitle').innerHTML='&nbsp;';   /* 발표 문구 없음 (1위 공개 때 "OOO 최종 우승!" 만) */$('resGame').textContent=`${F.games.length}개 게임 누적 점수`;$('resPs').innerHTML='';$('resNote').innerHTML='&nbsp;';
   const rk=finRanks(F),box=$('resBox');box.classList.add('fin');box.style.height=(4*FIN_H-8)+'px';
@@ -797,4 +797,6 @@ $('logoImg').src=LOGO;$('nameIn').value=CFG.name;$('passIn').value=LS.get('pass'
 applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();   /* 오디오 미리 준비: 자동재생 허용(실행.bat) 크롬이면 입력 없이도 바로 소리 · 아니면 첫 입력 때 켜짐 */
 setInterval(()=>{bcastUpd();$('netst').textContent=NET.on?(NET.role==='spectator'?(NET.op?'진행자':'관전 중'):'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */
-setInterval(()=>{const on=['char','lobby','game'].includes(screen)&&isLocal();   /* 온라인 플레이어는 [메인으로] 없음 (12/10 · 진행자는 컨트롤러 왼쪽 위) */if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);
+/* 메인 BGM (12/10): 시나리오(오르골 BGM) · 003 게임(설명창 연습 · 플레이 = 게임 곡) 밖은 어디서나 — 메인 · 캐릭터 선택 · 대기방 · 타이틀 · 설명창 · 게임 · 결과 · 최종 결과 */
+function bgmWant(){if(screen==='op')return!(OP&&OP.ph==='scn');if(screen==='game'&&GAME&&GDEF&&GDEF.bgm===false)return!!GAME.gresAt;return true;}
+setInterval(()=>{AU.bgm(bgmWant());const on=['char','lobby','game'].includes(screen)&&isLocal();   /* 온라인 플레이어는 [메인으로] 없음 (12/10 · 진행자는 컨트롤러 왼쪽 위) */if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);
