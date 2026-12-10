@@ -285,9 +285,10 @@ let LOBBY=null;
 const isLocal=()=>!!(LOBBY&&LOBBY.local);
 const myId=()=>isLocal()?'local':NET.id;
 const amHost=()=>isLocal()||NET.isHost;
-/* 입장 → 플레이어는 캐릭터 선택창 먼저 (관전은 바로 대기방) */
+/* 입장 → 플레이어는 캐릭터 선택창 먼저 (관전은 바로 대기방)
+   · 방장이 아닌 플레이어는 대기방 정보를 받은 뒤에 선택창 (내 자리에 캐릭터가 없을 때만) → 게임 중에 다시 들어온 플레이어는 선택창 없이 바로 게임 */
 function initLobby(){if(NET.isHost){LOBBY={slots:[null,null,null,null]};syncSlots();}else LOBBY=null;
-  if(NET.role==='player')openChar();else{show('lobby');renderLobby();focusMain();}if(NET.isHost)pushLobby();if(NET.isHost)NET.claim();else lobbyAsk();}
+  if(NET.role==='player'&&NET.isHost)openChar();else{show('lobby');renderLobby();focusMain();}if(NET.isHost)pushLobby();if(NET.isHost)NET.claim();else lobbyAsk();}
 /* 대기방 정보 요청: 들어오는 순간 방장이 보낸 대기방을 놓쳤으면 (접속이 끝나기 전에 온 메시지) 받을 때까지 다시 요청 */
 function lobbyAsk(n=0){if(!NET.on||NET.isHost||GAME||(LOBBY&&n)||n>5)return;NET.send({t:'lq'},NET.hostId);setTimeout(()=>lobbyAsk(n+1),1500);}
 /* ---------- 캐릭터 선택창: 카드 5장 · 다른 사람이 고른 캐릭터는 어둡게(선택 불가) · 고르면 방장이 확인 후 대기방으로 ---------- */
@@ -567,7 +568,7 @@ function viewState(){const b=GAME.buf;if(!b.length)return null;if(!GDEF.lerp)ret
 /* 효과: 'shake:세기' 'flash' 그 밖에는 소리 이름 */
 let SHAKE=0,FLASH=0;
 function fx(e){if(e.startsWith('shake')){const[v,who]=e.slice(6).split('@');if(who!=null&&!who.split(',').includes(String(viewIndex())))return;SHAKE=Math.max(SHAKE,+(v||4));return;}   /* '@번호' 가 붙으면 그 플레이어 화면만 흔들림 */if(e==='flash')return;AU.sfx(e);}   /* 섬광 효과는 쓰지 않음 */
-function toGame(){document.body.classList.toggle('specwide',isSpec()&&!!GDEF.booth);show('game');fit();$('gres').hidden=true;showIntro();AU.bgm(GDEF.bgm!==false);$('gTitle').textContent='';$('gRoom').textContent=GAME&&GAME.local?'연습 모드':'';$('gHint').innerHTML=GDEF.controls.hint||'';
+function toGame(){document.body.classList.toggle('specwide',isSpec()&&!!GDEF.booth);show('game');fit();$('gres').hidden=true;showIntro();AU.bgm(GDEF.bgm!==false);$('gTitle').textContent='';$('gRoom').textContent=GAME&&GAME.local?'연습 모드':'';$('gHint').innerHTML='';   /* 플레이 화면 아래 조작 안내 없음 (설명창에 있음) · 남은 시간은 왼쪽 위 0:59 만 */
   document.body.classList.toggle('needA',!!GDEF.controls.a);document.body.classList.toggle('needDir',!!GDEF.controls.dir);buildBoard();
   if(isSpec())$('gHint').innerHTML=GDEF.booth?'관전 화면 · 위쪽 <b>진행 제어</b> 버튼: 방향키로 고르고 Enter':'<span class="kk">←</span><span class="kk">→</span> 시점 전환';renderSpec();CTL_KEY='';renderCtl();}
 /* ---------- 개인 점수표 (게임 화면 옆): 위에서부터 남은 시간 · 실시간 개인 순위 ---------- */

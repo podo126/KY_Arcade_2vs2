@@ -1691,7 +1691,9 @@ const SFX=(()=>{let ac=null,sfxG=null;const on=true;
     item:()=>{tone(1046,1046,.05);tone(1568,1568,.1,'square',.12,.05);},die:()=>tone(800,100,.5,'square',.12),clear:()=>[523,659,784,1046].forEach((f,i)=>tone(f,f,.12,'square',.12,i*.1)),
     bigboom:()=>noise(.8,.45,500),edie:()=>tone(500,150,.15,'square',.08),
     power:()=>[659,784,988,1319].forEach((f,i)=>tone(f,f,.06,'square',.1,i*.05)),alarm:()=>{for(let i=0;i<3;i++)tone(880,440,.2,'square',.1,i*.25);},pew:()=>tone(1600,800,.04,'square',.03),
-    key:()=>{noise(.028,.2,5200);tone(2300,1400,.016,'square',.03);},   /* 시나리오 타자 소리 (한 글자마다 타닥) */
+    key:()=>{noise(.028,.2,5200);tone(2300,1400,.016,'square',.03);},
+    magic:()=>{[1047,1175,1319,1568,1760,2093,2349,2637,3136,3520,4186].forEach((f,i)=>{tone(f,f,.6,'sine',.07,i*.05);tone(f*2,f*2,.3,'triangle',.018,i*.05+.012);});
+      [0,.18,.36,.54].forEach((d,i)=>tone(4186+i*520,4186+i*520,.28,'sine',.03,.62+d));},   /* 시나리오: 오락실이 빛나며 드러날 때 샤랄라~ (반짝이는 음이 빠르게 올라가고 끝에 반짝반짝) */   /* 시나리오 타자 소리 (한 글자마다 타닥) */
     beep:()=>{tone(1760,1760,.06,'square',.1);tone(1760,1760,.06,'square',.1,.1);},};
   return{init,play(n){if(!AU.on||!ac)return;if(S[n])S[n]();}};})();
 /* ===== 무대용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
