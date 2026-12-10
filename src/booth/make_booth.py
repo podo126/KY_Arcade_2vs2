@@ -53,7 +53,7 @@ HEAD = '''/* ┌─────────────────────�
 const BOOTH=(function(){
 /* 부스 셸에만 있던 것 대신: 소리 켬/끔은 무대용 설정(CFG.sound) · 볼륨 100% · 셸 BGM 은 무대용 셸이 관리 */
 const VOL={bgm:1,sfx:1};
-const AU={get on(){return typeof CFG==='undefined'||!!CFG.sound;},bgm(){},sfx:n=>SFX.play(n),ctx:()=>SFX.ctx(),bgmBus:()=>SFX.bus()};   /* sfx · ctx · bgmBus: 시나리오 (효과음 · 오르골 BGM) */
+const AU={get on(){return(typeof CFG==='undefined'||!!CFG.sound)&&!(typeof OPC_MUTE!=='undefined'&&OPC_MUTE);},bgm(){},sfx:n=>SFX.play(n),ctx:()=>SFX.ctx(),bgmBus:()=>SFX.bus()};   /* sfx · ctx · bgmBus: 시나리오 (효과음 · 오르골 BGM) */
 /* 시나리오 · 타이틀이 부스 셸에서 쓰던 것 대신 (입력은 무대용 진행 제어가 따로 처리 → 비워 둠) */
 let mode='',escP=false;const PIN=[{p:{}}];function applyFilter(){}
 let game=null;   /* 003 곡 감시(DN_SND): 지금 내 화면에서 도는 003 게임 — 다른 게임이면 곡을 멈춤 */

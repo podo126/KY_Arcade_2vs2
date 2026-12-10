@@ -421,3 +421,22 @@ body.specfin #scr-result .panel{transform:translate(-50%,-50%) scale(1.15)}   /*
 @keyframes finopen{0%{filter:brightness(2.2)}100%{filter:none}}
 #resBox.fin .pt{transform-origin:right center;display:inline-block}
 #resTitle.pop{animation:scpop .6s cubic-bezier(.2,1.5,.4,1)}
+
+/* 송출 화면: [메인으로] · 상태 글자 · 알림 · 시나리오 SKIP · ▶ · 마우스 커서 숨김 (화면만 깔끔하게) */
+body.bcast #homeBtn,body.bcast #netst,body.bcast #toast,body.bcast #scnSkip,body.bcast #scnNx,body.bcast #scr-result [data-act=home]{display:none!important}
+body.bcast,body.bcast *{cursor:none!important}
+
+/* 진행자 컨트롤러 (진행자 기기 · 게임 화면 대신 큰 버튼만) */
+#opc{position:absolute;inset:0;z-index:59;background:#0b2f4a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px}
+#opc[hidden]{display:none}
+#opcHome{position:absolute;left:16px;top:14px;width:auto}
+#opcSt{font:700 40px var(--kr);color:#bfe9ff;min-height:48px}
+#opcMain{display:flex;gap:28px}
+#opcMain .btn{height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:64px;line-height:1.1}
+#opcPrev{width:330px}
+#opcNext{width:640px;background:var(--yellow);color:#000}
+#opcNext small{font-size:32px;margin-top:14px;min-height:36px}
+#opcMain .btn.off{opacity:.25;pointer-events:none}
+#opcSub{display:flex;gap:18px;min-height:76px}
+#opcSub .btn{width:auto;height:76px;padding:0 28px;display:flex;align-items:center;gap:12px;font-size:32px}
+body.opc #ctl,body.opc #homeBtn,body.opc #netst{display:none!important}

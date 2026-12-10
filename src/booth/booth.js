@@ -5,7 +5,7 @@
 const BOOTH=(function(){
 /* 부스 셸에만 있던 것 대신: 소리 켬/끔은 무대용 설정(CFG.sound) · 볼륨 100% · 셸 BGM 은 무대용 셸이 관리 */
 const VOL={bgm:1,sfx:1};
-const AU={get on(){return typeof CFG==='undefined'||!!CFG.sound;},bgm(){},sfx:n=>SFX.play(n),ctx:()=>SFX.ctx(),bgmBus:()=>SFX.bus()};   /* sfx · ctx · bgmBus: 시나리오 (효과음 · 오르골 BGM) */
+const AU={get on(){return(typeof CFG==='undefined'||!!CFG.sound)&&!(typeof OPC_MUTE!=='undefined'&&OPC_MUTE);},bgm(){},sfx:n=>SFX.play(n),ctx:()=>SFX.ctx(),bgmBus:()=>SFX.bus()};   /* sfx · ctx · bgmBus: 시나리오 (효과음 · 오르골 BGM) */
 /* 시나리오 · 타이틀이 부스 셸에서 쓰던 것 대신 (입력은 무대용 진행 제어가 따로 처리 → 비워 둠) */
 let mode='',escP=false;const PIN=[{p:{}}];function applyFilter(){}
 let game=null;   /* 003 곡 감시(DN_SND): 지금 내 화면에서 도는 003 게임 — 다른 게임이면 곡을 멈춤 */
@@ -1898,7 +1898,7 @@ const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,
        방장 기기 = 기준: adv() · skip() 뒤 st() 를 모두에게 보냄 → 다른 기기는 sync() 로 같은 장면에 맞춤 */
     stage:{
       /* 지금 상태: i = 장면 번호(전환 중이면 다음 장면) · full = 글자가 다 나옴 · out = 끝나는 중(타이틀로) · end = 마지막 장면을 넘김 */
-      st:()=>({i:tr?tr.to:i,full:!tr&&!typing(),out:!!out,end:!!blinkEnd}),
+      st:()=>({n:SCN.length,i:tr?tr.to:i,full:!tr&&!typing(),out:!!out,end:!!blinkEnd}),
       /* 다음: 글자가 나오는 중이면 한 번에 다 보여 주고, 다 나왔으면 다음 장면 (전환 · 시작 직후 · 끝나는 중에는 무시) */
       adv(){if(!el||el.hidden||out||tr||lock>0)return false;if(typing())showAll();else next();return true;},
       /* 건너뛰기: 바로 타이틀로 (부스 SKIP 과 같음) */

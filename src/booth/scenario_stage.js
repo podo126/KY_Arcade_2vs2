@@ -3,7 +3,7 @@
        방장 기기 = 기준: adv() · skip() 뒤 st() 를 모두에게 보냄 → 다른 기기는 sync() 로 같은 장면에 맞춤 */
     stage:{
       /* 지금 상태: i = 장면 번호(전환 중이면 다음 장면) · full = 글자가 다 나옴 · out = 끝나는 중(타이틀로) · end = 마지막 장면을 넘김 */
-      st:()=>({i:tr?tr.to:i,full:!tr&&!typing(),out:!!out,end:!!blinkEnd}),
+      st:()=>({n:SCN.length,i:tr?tr.to:i,full:!tr&&!typing(),out:!!out,end:!!blinkEnd}),
       /* 다음: 글자가 나오는 중이면 한 번에 다 보여 주고, 다 나왔으면 다음 장면 (전환 · 시작 직후 · 끝나는 중에는 무시) */
       adv(){if(!el||el.hidden||out||tr||lock>0)return false;if(typing())showAll();else next();return true;},
       /* 건너뛰기: 바로 타이틀로 (부스 SKIP 과 같음) */
