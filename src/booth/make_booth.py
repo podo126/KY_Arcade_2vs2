@@ -40,9 +40,6 @@ def scenario(src):
     src, n1 = re.subn(r'SCN_WAIT=150;', 'SCN_WAIT=Infinity;', src)
     src, n2 = re.subn(r"\n  return\{\n    ok:\(\)=>typeof SCN_IMG!=='undefined',", lambda m: '\n  return{\n' + STAGE_API.rstrip('\n') + "\n    ok:()=>typeof SCN_IMG!=='undefined',", src)
     if n1 != 1 or n2 != 1: sys.exit('부스 시나리오 코드 모양이 바뀌어 무대용 연결을 끼울 수 없습니다 (SCN_WAIT / return{ok:)')
-    # 무대용 연출: 3-2컷(오락실 앞)은 문에서 빛이 번지는 동안에도 대화박스 유지 (부스는 빛이 시작될 때 내림) · 1컷 대화박스 동시 등장은 부스 코드 그대로
-    src, n4 = re.subn(r"q\('scnBub'\)\.classList\.remove\('on'\);q\('scnDlg'\)\.classList\.remove\('on'\);\}", lambda m: "q('scnBub').classList.remove('on');}   /* 무대용: 대화박스는 빛이 화면을 덮을 때까지 유지 */", src)
-    if n4 != 1: sys.exit('부스 시나리오 코드 모양이 바뀌어 무대용 연출을 끼울 수 없습니다 (3-2컷 대화박스)')
     return src
 
 HEAD = '''/* ┌─────────────────────────────────────────────────────────
