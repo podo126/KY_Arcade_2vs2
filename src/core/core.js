@@ -227,7 +227,7 @@ function askLeave(){const n=performance.now();if(n-LEAVE_AT<2500){LEAVE_AT=0;AU.
 /* ---------- 패드용 글자판 (메인 화면 ID · PW): 칸에서 패드 버튼을 누르면 열림 (키보드는 입력칸에 바로 입력) ---------- */
 const OSK_CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.'.split('').concat(['←','OK']),OSK_COL=10;
 let OSK=null;
-function oskOpen(id){OSK={id,cur:0};$('oskT').textContent=id==='nameIn'?'ID (크리에이터 명)':'비밀번호';const f=$(id);if(f)f.blur();renderOsk();$('osk').hidden=false;}
+function oskOpen(id){OSK={id,cur:0};if(id==='passIn')$(id).value='';$('oskT').textContent=id==='nameIn'?'ID (크리에이터 명)':'비밀번호';const f=$(id);if(f)f.blur();renderOsk();$('osk').hidden=false;}
 function renderOsk(){if(!OSK)return;const v=$(OSK.id).value;$('oskV').textContent=(OSK.id==='passIn'?'*'.repeat(v.length):v)||'\u00a0';
   $('oskG').innerHTML=OSK_CH.map((c,i)=>`<b class="${i===OSK.cur?'on':''}" data-k="${i}">${c}</b>`).join('');}
 function oskClose(){if(!OSK)return;OSK=null;$('osk').hidden=true;AU.sfx('ok');}
@@ -276,7 +276,8 @@ async function enterRoom(role){if(isOpPass())role='spectator';   /* 진행자 �
   NET.op=isOpPass()?1:0;NET.rj=0;
   try{await NET.connect(STAGE_ROOM,role,'any');$('toast').style.display='none';initLobby();}catch(e){toast(netErr(e),4000);}}
 /* 진행자는 먼저 들어온 OP_MAX 대만: 접속자 목록이 바뀔 때마다 확인 → 넘치면 이 기기는 나감 (on 을 먼저 꺼서 자동 재접속도 안 함) */
-function opOver(){if(!NET.on||!NET.op)return false;const i=NET.readMembers().filter(m=>m.op).findIndex(m=>m.id===NET.id);if(i<OP_MAX)return false;
+function opOver(){if(!NET.on||!NET.op)return false;
+  const ops=NET.readMembers().filter(m=>m.op),L=ops.filter(m=>!ops.some(x=>x.uid&&x.uid===m.uid&&x.t>m.t)),i=L.findIndex(m=>m.id===NET.id);if(i<OP_MAX)return false;   /* 같은 기기(uid)의 예전 접속(새로고침 · 재입장 전 · 아직 서버에 남은 것)은 세지 않음 → 진행자 기기가 다시 들어와도 자리가 있음 */
   NET.on=false;NET.close();leaveToMain();toast(`진행자 기기는 ${OP_MAX}대까지 접속할 수 있습니다`,4000);return true;}
 function netErr(e){return{full:'방이 가득 찼습니다',timeout:'서버 응답이 없습니다. 잠시 후 다시 시도해 주세요',url:'서버 주소 설정 오류',closed:'서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요'}[e]||'연결 오류: '+e;}
 function closeSettings(){show('main');}   /* 설정은 메인에서만 */
@@ -699,7 +700,7 @@ function finalResult(){const tot=totals(MATCH.res),{first}=standings(MATCH.res),
 /* 최종 결과 연출 (모든 기기가 같은 시간표):
    ① 제목 없이 4칸이 순위 자리에 가려진 채로 (4위 ~ 1위 글자만)
    ② 꼴찌부터 한 칸씩 공개: 캐릭터 · 이름 · 게임별 점수 · 누적 점수(드르륵)
-   ③ "대망의 1위는...?" 두구두구 → ④ "축하합니다!" 1위 공개 + 폭죽 · 제목 "OOO 최종 우승!" · 게임별 1위
+   ③ 가려진 1위 칸이 두구두구 소리와 함께 흔들림 (문구 없음) → ④ "축하합니다!" 1위 공개 + 폭죽 · 제목 "OOO 최종 우승!" · 게임별 1위
    → 방장 버튼 · 진행 제어 [대기방으로] → 대기방 (공동 순위는 같이 공개) */
 let FIN_T=[],FIN_F=null;const FIN_H=82;   /* FIN_F = 지금 보여 주는 최종 결과 (늦게 들어온 관전에게 다시 보냄) */
 function finRanks(F){const rk=[0,0,0,0];let prev=null,rank=0;F.order.forEach((i,r)=>{const key=F.tot[i]+'/'+F.first[i];if(key!==prev){rank=r+1;prev=key;}rk[i]=rank;});return rk;}
@@ -714,12 +715,12 @@ function showFinal(F){FIN_F=F;AU.bgm(false);show('result');document.body.classLi
   const groups=[];F.order.slice().reverse().forEach(i=>{const g=groups.find(x=>x.r===rk[i]);if(g)g.l.push(i);else groups.push({r:rk[i],l:[i]});});
   const top=groups.pop();let t=1300;
   groups.forEach(g=>{FIN_T.push(setTimeout(()=>finOpen(F,g.l,false),t));t+=1500;});
-  FIN_T.push(setTimeout(()=>{if(screen!=='result')return;fx.innerHTML=glyphImg('대망의 1위는...?',5,'#fff419');fx.className='roll';fx.hidden=false;AU.sfx('roll');},t));
+  FIN_T.push(setTimeout(()=>{if(screen!=='result')return;top.l.forEach(i=>{const el=$('fr'+i);if(el)el.classList.add('shk');});AU.sfx('roll');},t));   /* 두구두구: 가려진 1위 칸만 흔들림 (문구 없음) */
   FIN_T.push(setTimeout(()=>finalReveal(F,top.l),t+2600));
   if(GAME&&GAME.local)GAME=null;MATCH=null;}
 /* 한 칸(공동이면 여러 칸) 공개: 가림 벗기기 + 이름 + 누적 점수 드르륵 */
 function finOpen(F,L,win){if(screen!=='result')return;AU.sfx(win?'win':'big');
-  L.forEach(i=>{const el=$('fr'+i);if(!el)return;el.classList.remove('hid');el.classList.add('open');el.classList.toggle('win',win);
+  L.forEach(i=>{const el=$('fr'+i);if(!el)return;el.classList.remove('hid','shk');el.classList.add('open');el.classList.toggle('win',win);
     const nm=el.querySelector('.nm');nm.textContent=F.slots[i].name;nm.style.color=PCOL[i];fitText(nm,32,16);
     const pt=el.querySelector('.pt'),t0=performance.now();let tk=0;
     (function up(){if(screen!=='result')return;const now=performance.now(),k=clamp((now-t0)/900,0,1);pt.textContent=Math.round(F.tot[i]*(1-Math.pow(1-k,2))).toLocaleString();
@@ -757,6 +758,8 @@ function draw(S,pd){const f=performance.now()/16.67|0;g.setTransform(CS,0,0,CS,0
   const el=$('gCd');if(el.dataset.v!==CD_SHOW){el.dataset.v=CD_SHOW;el.hidden=!CD_SHOW;if(CD_SHOW)el.innerHTML=glyphImg(CD_SHOW,CD_SHOW.length>2?7:9,'#fff419');}}   /* 3 · 2 · 1 · START! */
 /* ---------- 시작 ---------- */
 $('logoImg').src=LOGO;$('nameIn').value=CFG.name;$('passIn').value=LS.get('pass','');
+/* 비밀번호 칸: 기억해 둔 비밀번호(*** 로 보임)에 이어 치면 틀린 값이 됨 → 칸을 누르면 전체 선택 (새로 치는 글자로 바로 바뀜) · 패드 글자판은 빈 칸부터 */
+{const pi=$('passIn');let pf=0;pi.addEventListener('focus',()=>{pi.select();pf=1;});pi.addEventListener('mouseup',e=>{if(pf){e.preventDefault();pf=0;}});}
 applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();   /* 오디오 미리 준비: 자동재생 허용(실행.bat) 크롬이면 입력 없이도 바로 소리 · 아니면 첫 입력 때 켜짐 */
 setInterval(()=>{bcastUpd();$('netst').textContent=NET.on?(NET.role==='spectator'?(NET.op?'진행자':'관전 중'):'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */

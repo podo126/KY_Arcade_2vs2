@@ -440,3 +440,7 @@ body.bcast,body.bcast *{cursor:none!important}
 #opcSub{display:flex;gap:18px;min-height:76px}
 #opcSub .btn{width:auto;height:76px;padding:0 28px;display:flex;align-items:center;gap:12px;font-size:32px}
 body.opc #ctl,body.opc #homeBtn,body.opc #netst{display:none!important}
+
+/* 최종 결과 두구두구: 가려진 1위 칸 흔들림 (칸 자리 transform 은 그대로 · translate 로 따로) */
+#resBox .rrow.shk{animation:finshk .1s steps(2) infinite}
+@keyframes finshk{0%{translate:-4px 0}50%{translate:4px -2px}}

@@ -375,7 +375,7 @@ function helpKey(g,x,y,k,on,lbl){const c=HELP_BCOL[k],r=8,d=on?1:0;R(g,x-r,y-r+1
 function helpWin(g,x,y,w,h,t,title='조작 방법'){g.globalAlpha=.92;R(g,x,y,w,h,'#000');g.globalAlpha=1;R(g,x,y,w,2,'#fff419');R(g,x,y+h-2,w,2,'#fff419');
   K(g,title,x+w/2,y+6,'#fff419','center');
   const ok=t>=HELP_LOCK,on=ok&&(t>>4)&1,py=y+h-26;R(g,x+10,py-4,w-20,1,'#3a3a3a');
-  K9(g,'버튼을 누르면 시작!',x+w/2,py+1,ok?(on?'#fff419':'#ffffff'):'#6a6a6a','center');}
+  void(g,x+w/2,py+1,ok?(on?'#fff419':'#ffffff'):'#6a6a6a','center');}
 /* 레버 도트 (설명 창용): 좌우로 기울어지는 빨간 볼 레버 */
 function helpLever(g,x,y,t){const d=((t>>4)&1)?-4:4;R(g,x-9,y+7,18,5,'#000');R(g,x-8,y+7,16,4,'#4a4a5a');R(g,x-8,y+7,16,1,'#8a8aa0');
   for(let i=0;i<8;i++)R(g,x+Math.round(d*i/8)-1,y+7-i,2,1,i<2?'#8a8aa0':'#c8c8d8');
@@ -1141,7 +1141,7 @@ class Dance{
     const L=[['PERFECT',c.perfect],['GREAT',c.great],['COOL',c.cool],['BAD',c.bad],['MISS',c.miss]];
     L.forEach(([k,v],i)=>{if(t>30+i*6){T(g,k,48,128+i*14,DN_JC[k.toLowerCase()]);T(g,String(v),176,128+i*14,'#fff','right');}});
     if(t>70)T(g,'MAX x'+this.maxChain+' PERFECT',112,196,'#ff90d0','center');
-    if(t>=50+HELP_LOCK)K9(g,'버튼을 누르면 계속',112,214,(t>>4)&1?'#fff419':'#ffffff','center');}
+    if(t>=50+HELP_LOCK)void(g,112,214,(t>>4)&1?'#fff419':'#ffffff','center');}
 }
 
 /* ===== games/whack.js ===== */
@@ -1676,7 +1676,7 @@ class Sprout{
       const ry=Math.round(232-u*170);R(g,200,ry,16,232-ry,'#ffd21e');for(let y=ry;y<232;y+=6)R(g,200,y,(y-ry)%30<6?9:4,1,'#5a3a00');R(g,196,ry-6,24,8,'#e8a000');
       TX(g,'최종 측정!',98,36,'gold',true);TX(g,spM(c),98,72,'white',true);if(k>=60)TX(g,this.pts().toLocaleString()+'점',98,104,'cyan');
       if(k>=80)TX(g,L[0],98,134,'green');if(k>=100){if(txW(L[1])>180&&L[1].includes(' ')){const[a,b]=spSplit(L[1]);TX(g,a,98,160,'pink');TX(g,b,98,180,'pink');}else TX(g,L[1],98,160,'pink');}
-      if(k>=110)K9(g,'버튼을 누르면 계속',98,206,(t>>4)&1?'#fff419':'#ffffff','center');}
+      if(k>=110)void(g,98,206,(t>>4)&1?'#fff419':'#ffffff','center');}
     this.J.draw(g);}
 }
 
@@ -1874,7 +1874,7 @@ const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,
       const ic=new Image();ic.src=SCN_IMG[S.bg];ic.className='ic';ic.style.clipPath=`inset(${(y0/10.8).toFixed(2)}% 0 ${((1080-y1)/10.8).toFixed(2)}% 0)`;rows.appendChild(ic);   /* 이 줄 캐릭터 아이콘 = 검은 화면 그림에서 이 줄 높이만 */im.src=R.src;Object.assign(im.style,{left:x*2/3+'px',top:y*2/3+'px',width:R.w*2/3+'px',height:R.h*2/3+'px',clipPath:'inset(0 100% 0 0)'});
       rows.appendChild(im);segs.push({img:im,icon:ic,cuts:R.cuts,W:R.w,txt:[...R.txt],gap:r?SCN_ROWGAP:0,amp});});
     if(S.say){const two=S.say.includes('\n'),tx=D.querySelector('.tx');tx.innerHTML='<div></div>';D.style.top=(two?525.3:576)+'px';D.style.height=(two?152:103.3)+'px';segs.push({ch:spans(tx.firstChild,S.say),txt:S.say,dlg:1,gap:S.cap?20:0});}
-    if(i===0&&S.say)D.classList.add('on');   /* 무대용: 1컷은 그림과 대화박스가 같이 */
+    if(i===0&&S.say)D.classList.add('on');   /* 1컷: 그림과 대화박스가 같이 등장 (글자는 자막 다음에) */
     q('scnLid').style.display='none';}
   /* 자막을 x(맨 아래 줄 기준)까지 비스듬히 보이게: 위쪽은 기울기만큼 더 오른쪽 */
   function capClip(x){if(x<=0)return 'polygon(0 0,0 0,0 100%,0 100%)';const W=762,H=62,b=(x/W*100).toFixed(2),t=((x+SCN_CAP_SL*H)/W*100).toFixed(2);return `polygon(-5% 0,${t}% 0,${b}% 100%,-5% 100%)`;}

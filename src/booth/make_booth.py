@@ -40,10 +40,9 @@ def scenario(src):
     src, n1 = re.subn(r'SCN_WAIT=150;', 'SCN_WAIT=Infinity;', src)
     src, n2 = re.subn(r"\n  return\{\n    ok:\(\)=>typeof SCN_IMG!=='undefined',", lambda m: '\n  return{\n' + STAGE_API.rstrip('\n') + "\n    ok:()=>typeof SCN_IMG!=='undefined',", src)
     if n1 != 1 or n2 != 1: sys.exit('부스 시나리오 코드 모양이 바뀌어 무대용 연결을 끼울 수 없습니다 (SCN_WAIT / return{ok:)')
-    # 무대용 연출: ① 1컷은 그림과 대화박스가 같이 등장 (부스는 자막 다음에 대화박스) ② 3-2컷(오락실 앞)은 문에서 빛이 번지는 동안에도 대화박스 유지 (부스는 빛이 시작될 때 내림)
-    src, n3 = re.subn(r"\n    q\('scnLid'\)\.style\.display='none';\}\r?\n", lambda m: "\n    if(i===0&&S.say)D.classList.add('on');   /* 무대용: 1컷은 그림과 대화박스가 같이 */\n    q('scnLid').style.display='none';}\n", src)
+    # 무대용 연출: 3-2컷(오락실 앞)은 문에서 빛이 번지는 동안에도 대화박스 유지 (부스는 빛이 시작될 때 내림) · 1컷 대화박스 동시 등장은 부스 코드 그대로
     src, n4 = re.subn(r"q\('scnBub'\)\.classList\.remove\('on'\);q\('scnDlg'\)\.classList\.remove\('on'\);\}", lambda m: "q('scnBub').classList.remove('on');}   /* 무대용: 대화박스는 빛이 화면을 덮을 때까지 유지 */", src)
-    if n3 != 1 or n4 != 1: sys.exit('부스 시나리오 코드 모양이 바뀌어 무대용 연출을 끼울 수 없습니다 (1컷 대화박스 / 3-2컷 대화박스)')
+    if n4 != 1: sys.exit('부스 시나리오 코드 모양이 바뀌어 무대용 연출을 끼울 수 없습니다 (3-2컷 대화박스)')
     return src
 
 HEAD = '''/* ┌─────────────────────────────────────────────────────────
@@ -66,5 +65,8 @@ const OP_CSS=''' + json.dumps(OP_CSS, ensure_ascii=False) + ''',OP_HTML=''' + js
 '''
 TAIL = open(os.path.join(D, 'battle_tail.js'), encoding='utf-8').read()
 out = HEAD + '\n'.join(f'/* ===== {b} ===== */\n' + (scenario(block(b)) if b == 'scenario.js' else block(b)) for b in BLOCKS) + '\n' + SFX + TAIL + '\n})();\n'
+# 무대용: 게임 화면 안 "버튼을 누르면 계속 / 시작!" 안내 글자는 그리지 않음 (진행은 진행자가 모두 통제 · 방송 화면에 나가지 않게) — 003 · 004 결과 화면 · 공통 설명 창
+out, n5 = re.subn(r"K9\(g,'버튼을 누르면 (계속|시작!)',", "void(g,", out)
+if n5 != 3: sys.exit(f'부스 게임의 "버튼을 누르면 계속/시작" 글자 수가 바뀌었습니다 ({n5}곳) — make_booth.py 확인')
 open(os.path.join(D, 'booth.js'), 'w', encoding='utf-8').write(out)
 print('완료: booth.js', f'({len(out.encode()) // 1024} KB)', '← ' + SRC)
