@@ -68,10 +68,11 @@ function btTick(P,S,me){const H=GAME.host?P.host:null;
       if(S.pz)continue;   /* 일시정지: 내 게임 · AI 멈춤 (다시 들어온 기기의 빨리 감기는 그대로) */   /* S.fz: 진행자가 끝낸 판은 그 자리에서 멈춤 */   /* 001: 끝나면 멈춤 (002 · 003 · 004 는 끝 화면 움직임을 이어서) */
       const m=(B.kind==='own'?BOOTH.mask(btHeld()):BOOTH.bot(B))|BOOTH.flags(B),t=BOOTH.clock(B);
       P.L[i][B.f]=m;if(B.gid==='dance')P.T[i][B.f]=t;BOOTH.step(B,m,t);}
-    else{const L=P.L[i],T=P.T[i];let n=0;const dl=S.dn&&S.dn[i]?0:BT.DELAY,lag=L.length-dl-B.f;   /* 끝난 자리는 받은 기록 끝까지(목숨 소진 장면까지) 재생 */
+    else{const L=P.L[i],T=P.T[i];let n=0;const dl=S.dn&&S.dn[i]||B.tobot?0:BT.DELAY,lag=L.length-dl-B.f;   /* 끝난 자리는 받은 기록 끝까지(목숨 소진 장면까지) 재생 */
       B.lg=B.lg==null?lag:B.lg*.9+lag*.1;   /* 받은 기록이 6프레임씩 묶여 와서 여유분은 0~6 사이를 오감(평균 3) → 평균이 그보다 크면 조금씩 빨리 감아 지연이 쌓이지 않게 */
       const max=lag>60?8:lag>20?3:B.lg>4.5&&(B.f&1)?2:1;
       while(n<max&&B.f<L.length-dl&&L[B.f]!=null&&(B.gid!=='dance'||T[B.f]!=null)){BOOTH.step(B,L[B.f],T[B.f]);n++;}
+      if(B.tobot&&B.f>=L.length){B.kind='bot';B.tobot=0;continue;}   /* 방장을 이어받음: AI 자리는 받아 둔 기록 끝까지 재생한 뒤 이 기기가 AI 입력을 만듦 */
       btStall(P,B,i);}}
   /* 점수 · 끝 알림 · 입력 기록 보내기 */
   if(++P.sent%BT.SEND)return;

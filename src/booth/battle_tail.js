@@ -53,14 +53,24 @@ function batLine(B){const G=B.g;try{
   if(B.gid==='whack')return G.hits+'마리'+(G.bossWin?' · 대왕 격파':'');
   if(B.gid==='dance')return 'RANK '+G.rank()+' · PERFECT '+G.cnt.perfect;
   if(B.gid==='grow')return '높이 '+spM(G.alt());}catch(e){}return '';}
-/* AI 입력 (방장 기기에서만): 부스 데모용 자동 플레이 그대로 · 시드 난수 밖에서 부름 */
-function batBot(B){try{return batMask(B.g.bot());}catch(e){return 0;}}
+/* AI 입력 (방장 기기에서만 · 시드 난수 밖에서 부름): 부스 데모용 자동 플레이를 일부러 서툴게 → 사람(크리에이터) 순위에 지장이 없게
+   ok = 데모 봇이 고른 입력을 그대로 쓰는 비율 · bad = 엉뚱한 버튼을 누르는 비율 (나머지는 그냥 놓침)
+   001 은 매 프레임 피하는 게임이라 판단을 re 프레임마다 한 번만 (반응이 굼뜸 · 그 사이엔 하던 대로) */
+const BAT_AI={dodge:{re:[20,40],ok:.25,bad:.4},whack:{gap:[24,48],ok:.3,bad:.25},dance:{ok:.2,bad:.2},grow:{ok:.22,bad:0}};
+const BAT_AI_DIR=[1<<2,1<<3],BAT_AI_BTN=[1<<4,1<<5,1<<6,1<<7];   /* ← → · 노랑 초록 파랑 빨강 (KEYS 순서) */
+const batPick=a=>a[Math.floor(Math.random()*a.length)];
+function batBot(B){let m=0;try{m=batMask(B.g.bot());}catch(e){return 0;}const P=BAT_AI[B.gid];if(!P)return m;const r=Math.random();
+  if(P.re){const A=B.ai||(B.ai={m:0,h:0});if(A.h-->0)return A.m;A.h=P.re[0]+Math.floor(Math.random()*(P.re[1]-P.re[0]));A.m=r<P.ok?m:r<P.ok+P.bad?batPick(BAT_AI_DIR):0;return A.m;}
+  if(P.gap){const A=B.ai||(B.ai={h:0});if(A.h>0){A.h--;return 0;}if(!m)return 0;A.h=P.gap[0]+Math.floor(Math.random()*(P.gap[1]-P.gap[0]));}   /* 002: 한 번 판단하면 gap 프레임 쉼 (매 프레임 다시 노리면 결국 다 맞힘) */
+  if(!m)return 0;return r<P.ok?m:r<P.ok+P.bad?batPick(BAT_AI_BTN):0;}
 /* 내 게임 입력에 붙이는 표시 */
 function batFlags(B){return B.gid==='dance'&&B.g.useSong===true?BAT_SONG:0;}
 /* 일시정지 (무대용 연결 끊김): 003 곡 · 곡 시계(소리 장치 시간)를 같이 멈춤 · 같은 값이면 아무것도 안 함 */
 let batPz=false;
 function batPause(on){on=!!on;if(on===batPz)return;batPz=on;try{if(!DN_SND.ac)return;if(on){DN_SND.hold=true;DN_SND.ac.suspend();}else{DN_SND.hold=false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();}}catch(e){}}
 return{W:224,H:288,SEC:BAT_SEC,pause:batPause,KEYS,out:batOut,icon:batIcon,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
-  sfxInit:()=>SFX.init(),setGame:x=>{game=x;},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
+  sfxInit:()=>SFX.init(),setGame:x=>{game=x;},
+  /* 오프닝 시나리오 · 타이틀 (부스 그대로 · core.js 의 OP 가 진행): mode = 부스 화면 상태 ('scn' 시나리오 · 'title' 타이틀 → 눈 깜빡임이 타이틀 위에서만 돎) */
+  op:{Scn,Title,ScnBgm,css:OP_CSS,html:OP_HTML,W:CUT_W,H:CUT_H,V:TTL_VIEW,setMode:v=>{mode=v;}},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
   /* 관전 화면(큰 화면)용 003 곡: 시작 신호에 맞춰 처음부터 (곡이 아직 준비 안 됐으면 false) */
   watchSong(){try{if(!DN_SND.init())return false;DN_SND.loadSong();if(!DN_SND.songReady()||!AU.on)return false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(DN_SND.ac.currentTime+.12,DN_SND.song.offset,null);return true;}catch(e){return false;}}};

@@ -32,3 +32,7 @@ if(new URLSearchParams(location.search).get('fakert')){
   window.__FAKE_RT={channel:(t,o)=>new FakeCh(t,o),removeChannel:c=>{try{c.unsubscribe();}catch(e){}}};
   addEventListener('beforeunload',()=>{for(const c of chans)c.unsubscribe();});
 }
+
+/* 테스트: 지금 판을 바로 끝냄 (방장 콘솔에서 forceEnd()) */
+function forceEnd(){if(!GAME||!GAME.host||GAME.ended)return;if(GAME.intro>0)endIntro();const sim=GAME.sim;GAME.pz=null;sim.pz=0;sim.pzc=0;sim.ph='end';sim.t=0;sim.done=true;sim.fz=1;
+  GAME.ended=true;GAME.endAt=performance.now()+1000;   if(!GAME.local)NET.send({t:'s',g:GAME.gid,S:sim.snap(true),ev:[],ai:GAME.slots.map(s=>s.left?2:0)});}
