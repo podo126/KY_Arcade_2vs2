@@ -880,7 +880,7 @@ class Dance{
   score(){return this.pl[0].score;}
   acc(){const c=this.cnt,n=c.perfect+c.great+c.cool+c.bad+c.miss||1;return(c.perfect+c.great*.8+c.cool*.5+c.bad*.2)/n;}
   rank(){const a=this.acc();return a>=.95?'S':a>=.85?'A':a>=.7?'B':a>=.5?'C':'D';}
-  resultText(){const c=this.cnt;return`RANK ${this.rank()}  ·  PERFECT ${c.perfect}  GREAT ${c.great}  COOL ${c.cool}  BAD ${c.bad}  MISS ${c.miss}`;}
+  resultText(){const c=this.cnt;return`PERFECT ${c.perfect}  GREAT ${c.great}  COOL ${c.cool}  BAD ${c.bad}  MISS ${c.miss}`;}
   /* 시계 */
   now(){return this.snd?DN_SND.ac.currentTime:this.tick/60;}
   begin(turn){/* BGM 파일이 준비됐으면: 곡의 BPM·첫 박 위치로 박자를 맞추고, 마디 수는 곡 길이에 맞춤 */
@@ -2106,7 +2106,7 @@ function batScore(B){return B.g.score()|0;}
 function batLine(B){const G=B.g;try{
   if(B.gid==='dodge')return 'LV '+(G.lv+1)+(G.over?' · 아웃':'');
   if(B.gid==='whack')return G.hits+'마리'+(G.bossWin?' · 대왕 격파':'');
-  if(B.gid==='dance')return 'RANK '+G.rank()+' · PERFECT '+G.cnt.perfect;
+  if(B.gid==='dance')return 'PERFECT '+G.cnt.perfect+' · GREAT '+G.cnt.great;   /* 12/10: 랭크 표시 없음 */
   if(B.gid==='grow')return '높이 '+spM(G.alt());}catch(e){}return '';}
 /* AI 입력 (방장 기기에서만 · 시드 난수 밖에서 부름): 부스 데모용 자동 플레이를 일부러 서툴게 → 사람(크리에이터) 순위에 지장이 없게
    ok = 데모 봇이 고른 입력을 그대로 쓰는 비율 · bad = 엉뚱한 버튼을 누르는 비율 (나머지는 그냥 놓침)
