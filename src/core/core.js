@@ -90,9 +90,9 @@ const AU=(()=>{let ac=null,master=null,bgmG=null,bgmS=null,want=false;const BUF=
     for(const k in SND){const b=Uint8Array.from(atob(SND[k]),c=>c.charCodeAt(0)).buffer;ac.decodeAudioData(b).then(x=>{BUF[k]=x;if(k==='bgm'&&want)bgm(true);}).catch(()=>{});}}catch(e){}}
   function bgm(on){if(on&&want&&bgmS)return;   /* 이미 나오는 중이면 그대로 (처음부터 다시 틀지 않음) */want=on;if(bgmS){try{bgmS.stop();}catch(e){}bgmS=null;}if(!on||!ac||!BUF.bgm)return;bgmS=ac.createBufferSource();bgmS.buffer=BUF.bgm;bgmS.loop=true;bgmS.connect(bgmG);bgmS.start();}
   function tone(f,d,type='square',v=.06,f2){if(!ac)return;const o=ac.createOscillator(),gg=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.linearRampToValueAtTime(f2,t+d);
-    gg.gain.setValueAtTime(v,t);gg.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d);}
+    gg.gain.setValueAtTime(v*1.2,t);gg.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d);}
   function noise(d,v=.15,hp=800){if(!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
-    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),gg=ac.createGain();f.type='highpass';f.frequency.value=hp;gg.gain.value=v;s.buffer=b;s.connect(f);f.connect(gg);gg.connect(master);s.start();}
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),gg=ac.createGain();f.type='highpass';f.frequency.value=hp;gg.gain.value=v*1.2;s.buffer=b;s.connect(f);f.connect(gg);gg.connect(master);s.start();}   /* 12/11: 효과음 1.2배 */
   let waka=0;
   /* 게임에서 쓰는 소리 이름: 필요하면 여기에 추가 */
   const S={pickup(){waka^=1;tone(waka?520:390,.07,'square',.035);},power(){tone(300,.4,'square',.05,900);},combo(){[600,800,1000,1300].forEach((f,i)=>setTimeout(()=>tone(f,.08),i*50));},

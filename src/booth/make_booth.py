@@ -56,8 +56,8 @@ let game=null;   /* 003 곡 감시(DN_SND): 지금 내 화면에서 도는 003 �
 '''
 SFX = '''/* 효과음: 부스 셸의 효과음 표 그대로 (내 게임만 소리를 냄) */
 const SFX=(()=>{let ac=null,sfxG=null,bgmG=null;const on=true;
-  function init(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();sfxG=ac.createGain();sfxG.gain.value=.5;sfxG.connect(ac.destination);bgmG=ac.createGain();bgmG.gain.value=.2;bgmG.connect(ac.destination);}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();}
-''' + tone + noise + stab + sscn + '''  return{init,play(n){if(!ac||!AU.on&&!/Off$/.test(n))return;if(S[n])S[n]();},ctx:()=>ac,watch(v){if(sfxG)sfxG.gain.value=.5*v;},bus(){if(bgmG)bgmG.gain.value=AU.on?.2:0;return bgmG;}};})();   /* bus = 시나리오 오르골 BGM (소리 끔이면 0) */
+  function init(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();sfxG=ac.createGain();sfxG.gain.value=.6;sfxG.connect(ac.destination);bgmG=ac.createGain();bgmG.gain.value=.2;bgmG.connect(ac.destination);}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();}
+''' + tone + noise + stab + sscn + '''  return{init,play(n){if(!ac||!AU.on&&!/Off$/.test(n))return;if(S[n])S[n]();},ctx:()=>ac,watch(v){if(sfxG)sfxG.gain.value=.6*v;},bus(){if(bgmG)bgmG.gain.value=AU.on?.2:0;return bgmG;}};})();   /* bus = 시나리오 오르골 BGM (소리 끔이면 0) */
 const OP_CSS=''' + json.dumps(OP_CSS, ensure_ascii=False) + ''',OP_HTML=''' + json.dumps(OP_HTML, ensure_ascii=False) + ''';   /* 시나리오 · 타이틀 화면 (부스 그대로) */
 '''
 TAIL = open(os.path.join(D, 'battle_tail.js'), encoding='utf-8').read()
