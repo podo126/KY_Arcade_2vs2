@@ -6,7 +6,7 @@
 const DIFF_TABLE={
   // 새 게임을 넣으면 여기에 게임 id 별로 값을 추가 (예: game1:{lives:3, enemySpd:1.2})
   // 점수 배율은 core/score.js 의 SCORE_MUL 한곳에서 관리
-  dodge:{lives:3, fallSpd:1.05, levelSec:7, spawnRate:1.25, respawnInv:120, stormSec:14, umbrellaSec:18},   // 001 할 일 피하기 (12/11: 30초 · 떨어지는 빈도 .85 → 1.25 · 업무 폭탄 24 → 14 = 15초에 사이렌 → 16.5초부터 3초 쏟아짐 · 한 판에 한 번)
+  dodge:{lives:3, fallSpd:1.15, levelSec:5.5, spawnRate:1.4, respawnInv:120, stormSec:14, umbrellaSec:18},   // 001 할 일 피하기 (12/11 오후: 난이도↑ 낙하 1.05→1.15 · SPEED UP 7→5.5초 · 개수 1.25→1.4 · 12/11: 30초 · 떨어지는 빈도 .85 → 1.25 · 업무 폭탄 24 → 14 = 15초에 사이렌 → 16.5초부터 3초 쏟아짐 · 한 판에 한 번)
     // fallSpd 낙하 속도 배율 · levelSec 몇 초마다 SPEED UP · spawnRate 떨어지는 개수 배율 · respawnInv 맞은 뒤 무적(프레임, 60=1초)
     // stormSec 업무 폭탄 경보 간격(초) · umbrellaSec 휴가 파라솔이 나오는 간격(초)
   whack:{time:35, missPen:0, upTime:.82, spawnRate:1.6, fakeRate:.9, goldRate:1.2, bossTaps:40, bossSec:5, centerWin:14},   // 002 스트레스 뿅망치 (12/11: 60초 → 35초 · 등장 1.5 → 1.6 · v1.7: 가짜↓ 황금↑ 보스 연타↓ 냄비 판정 넓게 · 12/09: 등장 빈도 1.12→1.5 · 평소 동시 2마리)
