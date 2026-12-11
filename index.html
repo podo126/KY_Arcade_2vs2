@@ -2927,6 +2927,17 @@ gc.addEventListener('touchmove',e=>{if(!sw||!GDEF||!GDEF.controls.dir||GDEF.cont
    · 참가자 → 방장: 'kyb-in-코드' 채널에 REST로 보냄 (방장만 받음 → 메시지 수 절약) */
 let SBC=null;
 function rt(){if(window.__FAKE_RT)return window.__FAKE_RT;if(!SBC)SBC=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:40}}});return SBC;}
+/* ---------- 버전 (12/11 현장) · 방에 더 새 버전 기기가 들어오면 이 기기는 경기 중이 아닐 때 저절로 새로고침 → 같은 역할로 다시 입장 ----------
+   · 고칠 때마다 APP_VER 를 올림 (숫자가 클수록 새 버전) · 예전 버전(v 없음 = 0) 기기는 진행자 화면에 '예전 버전 기기 n대' 로 보임
+   · 실행.bat 처럼 예전 파일을 직접 연 기기는 새로고침해도 그대로 → 한 번만 시도하고 안내 (무한 새로고침 없음) */
+const APP_VER=2026121103;
+function verCheck(){if(!NET.on)return;const nv=Math.max(0,...NET.members.map(m=>m.v||0));if(nv<=APP_VER)return;
+  if(GAME||!['main','lobby','char','settings'].includes(screen))return;   /* 경기 중 · 결과 화면에서는 끝난 뒤 */
+  let done=0;try{done=+sessionStorage.getItem('kyb_rl')||0;}catch(e){}
+  if(done>=nv){const n=performance.now();if(n-(verCheck.t||0)>20000){verCheck.t=n;toast('이 기기는 예전 버전 파일입니다 · 배포 주소(최신)로 다시 열어 주세요',5000,true);}return;}
+  try{sessionStorage.setItem('kyb_rl',String(nv));sessionStorage.setItem('kyb_auto',NET.op?'op':NET.role);}catch(e){}
+  NET.auto=false;NET.close();location.reload();}
+setInterval(verCheck,1500);
 const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',members:[],on:false,
   connect(room,role,mode){return new Promise((res,rej)=>{this.close();this.room=room;this.role=role;this.id=Math.random().toString(36).slice(2,10);this.h=0;this.t0=Date.now();
     let c;try{c=rt();}catch(e){return rej('url');}
@@ -2944,9 +2955,9 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
     ch.subscribe(st=>{if(st==='SUBSCRIBED'){ch.track(this.meta());}
       else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){if(!done)fail('closed');else if(this.on&&this.ch===ch){this.on=false;onNetLost();}}});});},
   readMembers(){const st=this.ch?this.ch.presenceState():{},L=[];
-    for(const k in st){const p=st[k]&&st[k][0];if(p)L.push({id:k,name:badName(p.name)?'PLAYER':String(p.name||'PLAYER').slice(0,10),   /* 다른 기기에서 걸러지지 않은 이름도 방에선 PLAYER 로 */role:p.role==='spectator'?'spectator':'player',t:+p.t||0,uid:String(p.uid||'').slice(0,16),h:p.h?1:0,op:p.role==='spectator'&&p.op?1:0});}
+    for(const k in st){const p=st[k]&&st[k][0];if(p)L.push({id:k,name:badName(p.name)?'PLAYER':String(p.name||'PLAYER').slice(0,10),   /* 다른 기기에서 걸러지지 않은 이름도 방에선 PLAYER 로 */role:p.role==='spectator'?'spectator':'player',t:+p.t||0,uid:String(p.uid||'').slice(0,16),h:p.h?1:0,op:p.role==='spectator'&&p.op?1:0,v:+p.v||0});}
     return L.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));},
-  applyMembers(L){const was=this.hostId;this.members=L.map(({id,name,role,uid,op})=>({id,name,role,uid,op}));
+  applyMembers(L){const was=this.hostId;this.members=L.map(({id,name,role,uid,op,v})=>({id,name,role,uid,op,v}));
     const h=L.find(m=>m.h)||L.find(m=>!m.op)||L[0];this.hostId=h?h.id:'';   /* 방장 = 방장 표시(h)를 단 기기 중 먼저 들어온 기기: 관전(송출) PC (대기방에서 맡음) · 경기 중 방장을 이어받은 기기 (keep · 경기 끝날 때까지) → 게임 도중에는 방장이 바뀌지 않음 · 없으면 가장 먼저 들어온 기기(진행자 기기는 되도록 제외)
        → 관전 PC 가 방장이면 플레이어가 튕겨도 경기가 이어짐 · 관전 PC 를 새로고침해도 대기방에서 다시 방장 */
     if(this.isHost&&!this.inCh){this.inCh=rt().channel('kyb-in-'+this.room,{config:{broadcast:{self:false}}});this.inCh.on('broadcast',{event:'in'},({payload})=>{if(this.on&&payload)onNet(payload);}).subscribe();}
@@ -2955,7 +2966,7 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
     try{if(to&&to===this.hostId&&!this.isHost)this.inSend.httpSend('in',o).catch(()=>{});   /* 방장에게만: REST */
       else this.ch.send({type:'broadcast',event:'m',payload:o});}catch(e){}},
   close(){const c=SBC||window.__FAKE_RT;[this.ch,this.inCh].forEach(x=>{if(x)try{x.unsubscribe();c&&c.removeChannel&&c.removeChannel(x);}catch(e){}});this.ch=this.inCh=this.inSend=null;this.on=false;this.members=[];this.hostId='';},
-  meta(){return{name:this.role==='spectator'?(this.op?'진행':'관전'):CFG.name||'PLAYER',role:this.role,t:this.t0,uid:MY_UID,h:this.h,op:this.op?1:0};},
+  meta(){return{name:this.role==='spectator'?(this.op?'진행':'관전'):CFG.name||'PLAYER',role:this.role,t:this.t0,uid:MY_UID,h:this.h,op:this.op?1:0,v:APP_VER};},
   /* 관전 PC: 대기방에 있을 때 방장 맡기 (접속 정보에 표시 → 모두에게 다시 확인 요청) */
   claim(){if(this.h||!this.on||this.role!=='spectator'||this.op||GAME)return;   /* 진행자 기기는 방장을 맡지 않음 (끊기거나 새로고침해도 경기 · 송출에 영향 없게) */
     this.h=1;try{this.ch.track(this.meta());}catch(e){}
@@ -3312,7 +3323,7 @@ let OPC_MUTE=false,OPC_KEY='';
 const OPC_NX={start:'게임 시작',sn:'다음 장면',np:'다음 설명',go:'게임 시작',res:'결과 보기',acc:'누적 점수',next:'다음 게임',last:'최종 결과',resume:'이어서 진행',fn:'순위 공개'};
 const opcNxName=c=>c==='fn'?finLabel():OPC_NX[c]||'';   /* 최종 결과: 4위 공개 → 3위 공개 → … → 1위 공개 */
 const opcNext=()=>{const c=ctlPri();return OPC_NX[c]?c:'';};   /* 일시정지 · 대기방은 [다음] 이 아님 (아래 줄 버튼) */
-function opcStat(){if(screen==='lobby'&&hostOp())return '관전 PC 메인 타이틀 (예전 버전)';if(screen==='lobby'){const S=LOBBY?LOBBY.slots.filter(s=>s&&!s.bot):[];return `대기방 · READY ${S.filter(s=>s.ready).length} / ${S.length}`;}
+function opcStat(){const old=NET.members.filter(m=>(m.v||0)<APP_VER).length;if(old&&screen==='lobby')return `예전 버전 기기 ${old}대 · 그 기기를 새로고침해 주세요`;if(screen==='lobby'&&hostOp())return '관전 PC 메인 타이틀 (예전 버전)';if(screen==='lobby'){const S=LOBBY?LOBBY.slots.filter(s=>s&&!s.bot):[];return `대기방 · READY ${S.filter(s=>s.ready).length} / ${S.length}`;}
   if(screen==='op'){if(!OP)return '';return '메인 타이틀';}
   if(screen==='result')return '최종 결과'+(FIN_F&&!FIN_F.local&&FIN_G.length?` · 공개 ${FIN_N} / ${FIN_G.length}`:'');if(!GAME||!GDEF)return '';const nm=GDEF.title||'';
   if(GAME.gresAt)return nm+(GAME.gacc&&!GAME.gresLast?' · 누적 점수':' · 결과');   /* 마지막 판은 누적 단계 없음 */if(GAME.intro>0)return `${nm} · 설명`;
@@ -3616,7 +3627,8 @@ function draw(S,pd){const f=performance.now()/16.67|0;g.setTransform(CS,0,0,CS,0
 $('logoImg').src=LOGO;$('nameIn').value=CFG.name;$('passIn').value=LS.get('pass','');
 /* 비밀번호 칸: 기억해 둔 비밀번호(*** 로 보임)에 이어 치면 틀린 값이 됨 → 칸을 누르면 전체 선택 (새로 치는 글자로 바로 바뀜) · 패드 글자판은 빈 칸부터 */
 {const pi=$('passIn');let pf=0;pi.addEventListener('focus',()=>{pi.select();pf=1;});pi.addEventListener('mouseup',e=>{if(pf){e.preventDefault();pf=0;}});}
-applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();   /* 오디오 미리 준비: 자동재생 허용(실행.bat) 크롬이면 입력 없이도 바로 소리 · 아니면 첫 입력 때 켜짐 */
+applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();
+{let r='';try{r=sessionStorage.getItem('kyb_auto')||'';sessionStorage.removeItem('kyb_auto');}catch(e){}if(r)setTimeout(()=>enterRoom(r==='player'&&!CFG.name?'spectator':r),400);}   /* 버전 새로고침 뒤: 같은 역할로 다시 입장 (플레이어는 같은 이름 · 기기 ID → 원래 자리) */   /* 오디오 미리 준비: 자동재생 허용(실행.bat) 크롬이면 입력 없이도 바로 소리 · 아니면 첫 입력 때 켜짐 */
 setInterval(()=>{bcastUpd();$('netst').textContent=NET.on?(NET.role==='spectator'?(NET.op?'진행자':'관전 중'):'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */
 /* 메인 BGM (12/10): 시나리오(오르골 BGM) · 003 게임(설명창 연습 · 플레이 = 게임 곡) 밖은 어디서나 — 메인 · 캐릭터 선택 · 대기방 · 타이틀 · 설명창 · 게임 · 결과 · 최종 결과 */
