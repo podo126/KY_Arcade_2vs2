@@ -162,7 +162,7 @@ function rt(){if(window.__FAKE_RT)return window.__FAKE_RT;if(!SBC)SBC=supabase.c
 /* ---------- 버전 (12/11 현장) · 방에 더 새 버전 기기가 들어오면 이 기기는 경기 중이 아닐 때 저절로 새로고침 → 같은 역할로 다시 입장 ----------
    · 고칠 때마다 APP_VER 를 올림 (숫자가 클수록 새 버전) · 예전 버전(v 없음 = 0) 기기는 진행자 화면에 '예전 버전 기기 n대' 로 보임
    · 실행.bat 처럼 예전 파일을 직접 연 기기는 새로고침해도 그대로 → 한 번만 시도하고 안내 (무한 새로고침 없음) */
-const APP_VER=2026121104;
+const APP_VER=2026121105;
 function verCheck(){if(!NET.on)return;const nv=Math.max(0,...NET.members.map(m=>m.v||0));if(nv<=APP_VER)return;
   if(GAME||!['main','lobby','char','settings'].includes(screen))return;   /* 경기 중 · 결과 화면에서는 끝난 뒤 */
   let done=0;try{done=+sessionStorage.getItem('kyb_rl')||0;}catch(e){}
@@ -303,7 +303,7 @@ function needName(){const n=$('nameIn').value.trim().slice(0,10);if(!n){toast('I
   if(badName(n)){toast('사용할 수 없는 단어가 들어 있어요. 다른 ID를 입력해 주세요',3000);$('nameIn').value='';$('nameIn').focus();return false;}CFG.name=n;LS.set('name',n);return true;}
 /* 크리에이터 무대 무대용: 고정 비밀번호 = 고정 방. 비밀번호가 맞으면 방 코드 없이 모두 같은 방(대기방)으로 바로 입장
    (화면에는 방 코드를 표시하지 않음 — 큰 화면 관전으로 비밀번호가 노출되지 않게) */
-const STAGE_PASS='YCC1211',STAGE_ROOM='YCC1211T';   /* 12/11 16:50 임시 테스트 채널 (송출 PC 예전 버전과 분리) · 테스트 끝나면 'YCC1211' 로 되돌림 */
+const STAGE_PASS='YCC1211',STAGE_ROOM='YCC1211';
 /* 진행자 코드: 비밀번호 칸에 이 코드를 넣으면 ([플레이어] · [관전] 어느 쪽이든) 진행자 기기 (진행 제어 버튼 · 키보드 · 마우스로 진행) · 같은 방 · 최대 OP_MAX 대 (주 기기 + 예비)
    · 기존 비밀번호로 [관전] = 송출 화면 (진행 제어 UI 없음 · 눌러도 진행되지 않음) */
 const OP_PASS='MC1211',OP_MAX=Infinity;   /* 12/11: 진행자 기기 수 제한 없음 (코드만 맞으면 몇 대든 입장) */
