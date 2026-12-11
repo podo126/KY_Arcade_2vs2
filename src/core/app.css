@@ -443,7 +443,7 @@ body.opc #ctl,body.opc #homeBtn,body.opc #netst{display:none!important}
 
 /* 최종 결과 두구두구: 가려진 1위 칸 흔들림 (칸 자리 transform 은 그대로 · translate 로 따로) */
 #resBox .rrow.shk{animation:finshk .1s steps(2) infinite}
-@keyframes finshk{0%{translate:-4px 0}50%{translate:4px -2px}}
+@keyframes finshk{0%{translate:-5px 0}50%{translate:5px 0}}   /* 12/11: 좌우로만 떨림 (1위 · 2위 같이) */
 
 /* ===== 12/10 패치 ===== */
 /* 진행자 컨트롤러: 가로 · 세로 어느 쪽으로 들어도 (세로 = 무대 720x1280 · 버튼을 위아래로) */
