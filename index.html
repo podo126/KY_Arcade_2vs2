@@ -3080,7 +3080,7 @@ function closeSettings(){show('main');}   /* 설정은 메인에서만 */
 function openSettings(keep){$('setFlt').textContent='화면 필터: '+(CFG.filter?'켬':'끔');$('setSnd').textContent='사운드: '+(CFG.sound?'켬':'끔');if(!keep)show('settings');}
 /* ---------- 대기방 (개인전) · 1P~4P 네 칸 · 칸마다 위에서부터 닉네임 / 캐릭터 / READY
    · 캐릭터는 입장 직후 캐릭터 선택창에서 각자 고름 (다른 사람이 고른 캐릭터는 선택 불가 · 방장이 확정)
-   · 사람 모두 READY + 진행 제어 [START] (관전 PC 만 · 플레이어는 시작 못 함) → 시나리오 · 타이틀 → 등록된 게임 연속 시작 (빈 자리는 AI, 남은 캐릭터 랜덤)
+   · 진행 제어 [START] (12/11: 들어온 플레이어 1~4명 · READY 안 해도) (관전 PC 만 · 플레이어는 시작 못 함) → 시나리오 · 타이틀 → 등록된 게임 연속 시작 (빈 자리는 AI, 남은 캐릭터 랜덤)
    · 혼자 연습(LOBBY.local)만 방장 START 로 바로 시작
    · 온라인(방장이 관리) / 연습(LOBBY.local, 서버 없이 AI와) ---------- */
 /* ★ 테스트 기간 스위치 ★ TEST_AI = true  → 1명부터 READY 하면 시작 · 빈 자리는 AI가 채움 (테스트 2주 동안, 혼자서도 테스트 가능)
@@ -3471,7 +3471,9 @@ function sendCtl(c){if(c==='np'||c==='pp'&&screen==='game'&&GAME&&GAME.intro>0){
 let CTL_LAST={c:'',from:'',at:0};
 function ctlDup(c,from){CTL_LAST={c,from,at:performance.now()};return false;}   /* 12/11: 진행자 기기마다 누를 때마다 한 번씩 그대로 실행 (예전: 다른 기기가 0.8초 안에 같은 버튼을 누르면 한 번만) */
 function hostCtl(c,from){const say=m=>from===NET.id?toast(m):NET.send({t:'msg',m},from);
-  if(c==='start'){if(screen==='lobby'&&LOBBY&&!GAME&&!OP){const hum=LOBBY.slots.filter(s=>s&&!s.bot);if(!hum.length){say('입장한 플레이어가 없습니다');return;}if(hum.length<needHumans()||hum.some(s=>!s.ready)){say('플레이어가 모두 READY 해야 시작할 수 있습니다');return;}lobbyStart();}return;}
+  if(c==='start'){if((screen==='lobby'||screen==='char')&&LOBBY&&!GAME&&!OP){const hum=LOBBY.slots.filter(s=>s&&!s.bot);if(!hum.length){say('입장한 플레이어가 없습니다');return;}
+      const n=hum.filter(s=>!s.ready).length;lobbyStart();if(n)say(`READY 전 플레이어 ${n}명도 함께 시작 (캐릭터를 안 고른 자리는 랜덤)`);}
+    else if(!OP)say(screen==='lobby'||screen==='char'?'방장 기기가 아직 대기방 정보를 받는 중입니다 · 잠시 후 다시':'이미 경기 중입니다');return;}   /* 12/11 현장: 진행자 START = 들어온 플레이어(1~4명)로 바로 시작 · READY 안 해도 · 방장 플레이어가 캐릭터 선택창에 있어도 (예전: 모두 READY 해야 · 방장이 선택창이면 아무 반응 없음) · 빈 자리는 AI */
   if(OP&&['start','sn','sk','go'].includes(c)){opEnd();return;}   /* 12/11: 오프닝이 남아 있으면(있어서는 안 되지만) 어느 진행 버튼이든 바로 첫 게임으로 — 멈춘 채로 두지 않음 */   /* 오프닝: 다음 · 이전 · 건너뛰기 · 게임 시작 */
   if(c==='lobby'){if(GAME||OP||screen==='result'){NET.send({t:'msg',m:'진행자가 대기방으로 돌렸습니다'});toast('진행자가 대기방으로 돌렸습니다');backToRoom();}return;}
   if(screen==='result'){if((c==='fn'||c==='pp')&&FIN_F&&!FIN_F.local){const n=FIN_N+(c==='fn'?1:-1);if(n<0||n>FIN_G.length)return;finStep(n);NET.send({t:'fstep',n});}return;}   /* 최종 결과: 순위 공개 한 단계씩 (모든 기기 같은 단계) */
