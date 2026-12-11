@@ -9,7 +9,7 @@ const DIFF_TABLE={
   dodge:{lives:3, fallSpd:1.15, levelSec:5.5, spawnRate:1.4, respawnInv:120, stormSec:14, umbrellaSec:18, extra:.45},   // 001 할 일 피하기 (12/11 저녁: 캐릭터 위가 아닌 곳에 45% 확률로 하나 더 · 12/11 오후: 난이도↑ 낙하 1.05→1.15 · SPEED UP 7→5.5초 · 개수 1.25→1.4 · 12/11: 30초 · 떨어지는 빈도 .85 → 1.25 · 업무 폭탄 24 → 14 = 15초에 사이렌 → 16.5초부터 3초 쏟아짐 · 한 판에 한 번)
     // fallSpd 낙하 속도 배율 · levelSec 몇 초마다 SPEED UP · spawnRate 떨어지는 개수 배율 · respawnInv 맞은 뒤 무적(프레임, 60=1초)
     // stormSec 업무 폭탄 경보 간격(초) · umbrellaSec 휴가 파라솔이 나오는 간격(초)
-  whack:{time:30, missPen:0, upTime:.82, spawnRate:1.6, fakeRate:1.6, goldRate:1.2, bossTaps:40, bossSec:5, centerWin:14},   // 002 스트레스 뿅망치 (12/11 저녁: 35초 → 30초 · 보라 가짜 양파 .9 → 1.6 · 12/11: 60초 → 35초 · 등장 1.5 → 1.6 · v1.7: 가짜↓ 황금↑ 보스 연타↓ 냄비 판정 넓게 · 12/09: 등장 빈도 1.12→1.5 · 평소 동시 2마리)
+  whack:{time:30, missPen:0, upTime:.82, spawnRate:1.6, fakeRate:2, goldRate:1.2, bossTaps:40, bossSec:5, centerWin:14},   // 002 스트레스 뿅망치 (12/11 17시: 보라 가짜 양파 1.6 → 2 · 12/11 저녁: 35초 → 30초 · 보라 가짜 양파 .9 → 1.6 · 12/11: 60초 → 35초 · 등장 1.5 → 1.6 · v1.7: 가짜↓ 황금↑ 보스 연타↓ 냄비 판정 넓게 · 12/09: 등장 빈도 1.12→1.5 · 평소 동시 2마리)
     // time 제한 시간(초) · missPen 헛방 감점(무대용 0 = 감점 없음 · 12/10) · upTime 쿵야가 나와 있는 시간 배율(작을수록 빨리 숨음) · 올라오기/들어가기는 3프레임(휙) · spawnRate 튀어나오는 빈도 배율
     // fakeRate 가짜 양파(때리면 감점) 빈도 배율 · goldRate 황금 쿵야 빈도 배율
     // bossTaps 대왕 양파쿵야를 쓰러뜨리는 연타 수 · bossSec 대왕 양파쿵야 제한 시간(초, 못 잡으면 점수 없이 도망)
