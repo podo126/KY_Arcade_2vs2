@@ -81,6 +81,6 @@ function batPause(on){on=!!on;if(on===batPz)return;batPz=on;try{if(!DN_SND.ac)re
 return{W:224,H:288,SEC:BAT_SEC,pause:batPause,KEYS,out:batOut,demo:batDemo,watchVol:v=>SFX.watch(v),dnInit:()=>{try{DN_SND.init();}catch(e){}},icon:batIcon,make:batMake,step:batStep,clock:batClock,done:batDone,score:batScore,line:batLine,bot:batBot,flags:batFlags,mask:batMask,
   sfxInit:()=>SFX.init(),setGame:x=>{game=x;},
   /* 오프닝 시나리오 · 타이틀 (부스 그대로 · core.js 의 OP 가 진행): mode = 부스 화면 상태 ('scn' 시나리오 · 'title' 타이틀 → 눈 깜빡임이 타이틀 위에서만 돎) */
-  op:{Scn,Title,ScnBgm,fxOff:()=>SFX.play('scnFxOff'),css:OP_CSS,html:OP_HTML,W:CUT_W,H:CUT_H,V:TTL_VIEW,setMode:v=>{mode=v;}},stopSong:()=>{try{DN_SND.stop();}catch(e){}},
+  op:{Scn,Title,ScnBgm,fxOff:()=>SFX.play('scnFxOff'),css:OP_CSS,html:OP_HTML,W:CUT_W,H:CUT_H,V:TTL_VIEW,setMode:v=>{mode=v;}},stopSong:()=>{try{DN_SND.stop();}catch(e){}},songOn:()=>{try{return!!DN_SND.src;}catch(e){return false;}},
   /* 관전 화면(큰 화면)용 003 곡: 시작 신호에 맞춰 처음부터 (곡이 아직 준비 안 됐으면 false) */
   watchSong(){try{if(!DN_SND.init())return false;DN_SND.loadSong();if(!DN_SND.songReady()||!AU.on)return false;if(DN_SND.ac.state!=='running')DN_SND.ac.resume();DN_SND.play(DN_SND.ac.currentTime+.12,DN_SND.song.offset,null);return true;}catch(e){return false;}}};

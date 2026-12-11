@@ -300,6 +300,7 @@ body[data-scr=result] #ctl{left:16px;top:14px}
 #oskG{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
 #oskG b{font:32px var(--pf);color:#fff;background:rgba(255,255,255,.1);height:48px;line-height:48px;cursor:pointer;clip-path:var(--cut)}
 #oskG b.on{background:var(--yellow);color:var(--ink)}
+#oskG b.wd{font-size:20px}   /* 12/11: [한/영] 같은 두 글자 이상 칸 */
 .osk-h{margin-top:12px;font-size:16px;color:var(--dim)}
 /* 게임별 결과창: 누적 점수 · 확인 버튼 안내 */
 #gresBox .pt{min-width:210px}#gresBox .pt small{margin-right:6px}
@@ -318,7 +319,7 @@ body[data-scr=result] #ctl{left:16px;top:14px}
 @keyframes roll{0%{transform:translate(-3px,-50%)}50%{transform:translate(3px,calc(-50% - 2px))}}
 @keyframes pop{0%{transform:translateY(-50%) scale(.3)}100%{transform:translateY(-50%) scale(1)}}
 #resFx img{background:rgba(6,22,36,.9);padding:14px 28px;box-shadow:0 0 0 3px var(--yellow)}
-#resBox.fin .gs{font-size:16px;white-space:nowrap}
+#resBox.fin .gs{font-size:16px;white-space:normal;flex:1;min-width:0;line-height:1.35}   /* 12/11: 게임 4개 점수가 한 줄을 넘으면 두 줄로 (예전: 한 줄 고정 → 누적 점수 칸이 오른쪽 밖으로 밀려 안 보임) */
 
 /* ===== 무대용 v1.5 ===== */
 body:not(.rdy) #stage{visibility:hidden}   /* 불러오는 동안은 검은 화면 (화면 크기를 맞추기 전에 로고가 구석에 비치지 않게) */

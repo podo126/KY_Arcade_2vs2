@@ -229,17 +229,41 @@ function onDir(d){if(OSK){oskDir(d);return;}if(ctlOn()){if(d===4){if(ctlList().i
 let LEAVE_AT=0;
 function askLeave(){const n=performance.now();if(n-LEAVE_AT<2500){LEAVE_AT=0;AU.sfx('move');NET.auto=false;leaveToMain();return;}LEAVE_AT=n;toast('한 번 더 누르면 메인으로 나갑니다',2500);}
 /* ---------- 패드용 글자판 (메인 화면 ID · PW): 칸에서 패드 버튼을 누르면 열림 (키보드는 입력칸에 바로 입력) ---------- */
-const OSK_CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.'.split('').concat(['←','OK']),OSK_COL=10;
-let OSK=null;
-function oskOpen(id){OSK={id,cur:0};if(id==='passIn')$(id).value='';$('oskT').textContent=id==='nameIn'?'ID (크리에이터 명)':'코드';const f=$(id);if(f)f.blur();renderOsk();$('osk').hidden=false;}
+/* 패드 글자판 (12/11: 크리에이터 명은 한글도 · [한/영] 칸으로 바꿈 · 자음 · 모음을 차례로 고르면 글자로 모임 — 부스 랭킹 이름 입력과 같은 방식) */
+const OSK_EN='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.'.split(''),OSK_COL=10,
+  OSK_KO='ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉ'.split('').concat('ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ'.split(''));
+const HG_CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',HG_JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',
+  HG_JONG=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'],
+  HG_VV={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'},
+  HG_CC={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+/* 자모 → 글자 (부스 hgCompose 그대로) */
+function hgCompose(seq){let out='',c=null,v=null,jp=[];
+  const syl=()=>c!=null&&v!=null?String.fromCharCode(0xAC00+(HG_CHO.indexOf(c)*21+HG_JUNG.indexOf(v))*28+HG_JONG.indexOf(jp.length===2?HG_CC[jp[0]+jp[1]]:jp[0]||'')):(c!=null?c:'')+(v!=null?v:'');
+  const flush=()=>{out+=syl();c=v=null;jp=[];};
+  for(const t of seq){
+    if(!HG_JUNG.includes(t)){if(c!=null&&v!=null){if(!jp.length&&HG_JONG.includes(t)){jp=[t];continue;}if(jp.length===1&&HG_CC[jp[0]+t]){jp.push(t);continue;}}flush();c=t;continue;}
+    if(c!=null&&v!=null&&jp.length){const nc=jp.pop();flush();c=nc;v=t;continue;}   /* 받침이 다음 글자 첫소리로 */
+    if(v!=null&&!jp.length&&HG_VV[v+t]){v=HG_VV[v+t];continue;}
+    if(c!=null&&v==null){v=t;continue;}
+    flush();v=t;}
+  flush();return out;}
+let OSK=null;   /* {id, cur, kb:'ko'|'en', pre: 확정된 글자, jam: 모으는 중인 자모} */
+const oskHan=()=>!!OSK&&OSK.id==='nameIn';   /* 한글은 크리에이터 명만 (코드는 영문 · 숫자) */
+const oskCh=()=>(oskHan()&&OSK.kb==='ko'?OSK_KO:OSK_EN).concat(oskHan()?['한/영','←','OK']:['←','OK']);
+const oskMax=()=>+$(OSK.id).maxLength>0?+$(OSK.id).maxLength:12;
+function oskOpen(id){if(id==='passIn')$(id).value='';OSK={id,cur:0,kb:id==='nameIn'?'ko':'en',pre:$(id).value,jam:[]};$('oskT').textContent=id==='nameIn'?'ID (크리에이터 명)':'코드';const f=$(id);if(f)f.blur();renderOsk();$('osk').hidden=false;}
 function renderOsk(){if(!OSK)return;const v=$(OSK.id).value;$('oskV').textContent=(OSK.id==='passIn'?'*'.repeat(v.length):v)||'\u00a0';
-  $('oskG').innerHTML=OSK_CH.map((c,i)=>`<b class="${i===OSK.cur?'on':''}" data-k="${i}">${c}</b>`).join('');}
-function oskClose(){if(!OSK)return;OSK=null;$('osk').hidden=true;AU.sfx('ok');}
-function oskDir(d){const n=OSK_CH.length,rows=Math.ceil(n/OSK_COL);let r=Math.floor(OSK.cur/OSK_COL),q=OSK.cur%OSK_COL;
+  $('oskG').innerHTML=oskCh().map((c,i)=>`<b class="${i===OSK.cur?'on':''}${c.length>1?' wd':''}" data-k="${i}">${c}</b>`).join('');}
+function oskClose(){if(!OSK)return;const id=OSK.id;OSK=null;$('osk').hidden=true;AU.sfx('ok');if(id==='nameIn')CFG.name=$('nameIn').value;}
+function oskDir(d){const n=oskCh().length,rows=Math.ceil(n/OSK_COL);let r=Math.floor(OSK.cur/OSK_COL),q=OSK.cur%OSK_COL;
   if(d===4)q=(q+OSK_COL-1)%OSK_COL;if(d===2)q=(q+1)%OSK_COL;if(d===1)r=(r+rows-1)%rows;if(d===3)r=(r+1)%rows;OSK.cur=Math.min(n-1,r*OSK_COL+q);AU.sfx('move');renderOsk();}
-function oskPick(){const c=OSK_CH[OSK.cur],el=$(OSK.id);if(c==='←'){oskDel();return;}if(c==='OK'){oskClose();return;}
-  if(el.value.length>=(+el.maxLength||12)){AU.sfx('move');return;}el.value+=c;AU.sfx('tap');renderOsk();}
-function oskDel(){const el=$(OSK.id);el.value=el.value.slice(0,-1);AU.sfx('move');renderOsk();}
+function oskSet(v){$(OSK.id).value=v;renderOsk();}
+function oskPick(){const c=oskCh()[OSK.cur],el=$(OSK.id);if(c==='←'){oskDel();return;}if(c==='OK'){oskClose();return;}
+  if(c==='한/영'){OSK.pre=el.value;OSK.jam=[];OSK.kb=OSK.kb==='ko'?'en':'ko';OSK.cur=oskCh().length-3;AU.sfx('select');renderOsk();return;}   /* 판을 바꿔도 커서는 [한/영] 칸에 */
+  if(HG_CHO.includes(c)||HG_JUNG.includes(c)){const j=OSK.jam.concat([c]),v=OSK.pre+hgCompose(j);if([...v].length>oskMax()){AU.sfx('move');return;}OSK.jam=j;AU.sfx('tap');oskSet(v);return;}
+  OSK.pre=el.value;OSK.jam=[];if([...el.value].length>=oskMax()){AU.sfx('move');return;}OSK.pre=el.value+c;AU.sfx('tap');oskSet(OSK.pre);}
+function oskDel(){const el=$(OSK.id);if(OSK.jam.length){OSK.jam.pop();AU.sfx('move');oskSet(OSK.pre+hgCompose(OSK.jam));return;}   /* 모으는 중이면 자모 하나씩 */
+  OSK.pre=[...el.value].slice(0,-1).join('');AU.sfx('move');oskSet(OSK.pre);}
 function act(a,src){if(a&&a.startsWith('char:')){pickChar(a.slice(5));return;}
   if(a&&a.startsWith('kb:')){const id=a.slice(3);if(src==='pad')oskOpen(id);else $(id).focus();return;}   /* 패드 → 글자판 · 키보드 · 마우스 → 입력칸 */
   if(a&&a.startsWith('ctl:')){sendCtl(a.slice(4));return;}
@@ -465,7 +489,7 @@ function opMount(){if($('scn'))return;const O=BOOTH.op,st=document.createElement
 /* 방장: 대기방 START 뒤 (MATCH 를 만든 다음) */
 function opStart(){if(!opOK()){startMatchGame();return;}OP={ph:''};opShow('title');opSend(true);}   /* 12/11: 시나리오 컷신 없이 바로 메인 타이틀 */
 function opShow(ph){opMount();const O=BOOTH.op;if(!OP)OP={ph:''};show('op');BOOTH.sfxInit();
-  if(ph==='scn'){OP.ph='scn';OP.W=null;$('cut').hidden=true;AU.bgm(false);O.Scn.start(opScnDone);}else opTitle();}
+  opTitle();}   /* 12/11: 시나리오 장면 모두 뺌 → 언제나 타이틀 (부스 scenario.js 는 무대용에 넣지 않음 · make_booth.py) */
 /* 시나리오가 끝남 (마지막 장면 · 건너뛰기) → 타이틀 */
 function opScnDone(){if(!OP)return;opTitle();if(amHost())opSend(true);}
 function opTitle(){if(!OP||OP.ph==='title')return;const O=BOOTH.op;OP.ph='title';O.setMode('title');O.Title.start();opSize();$('cut').hidden=false;$('ttl').hidden=false;$('ttl').classList.remove('ready');
@@ -496,10 +520,8 @@ function opSend(force){if(!OP||!NET.on||isLocal()||!NET.isHost)return;const s=OP
   if(!force&&k===OP.sk&&n-(OP.st||0)<1000)return;OP.sk=k;OP.st=n;NET.send({t:'op',ph:OP.ph,i:s.i,full:s.full?1:0,end:s.end?1:0,MT:MATCH});}   /* MT: 경기 기록도 같이 (방장이 나가도 남은 기기가 첫 게임을 시작할 수 있게) */
 /* 다른 기기: 방장 오프닝 상태 받기 */
 function opRecv(o){if(GAME||screen==='result')return;
-  if(!OP||screen!=='op'){if(o.ph==='title'){OP={ph:''};opShow('title');return;}opShow('scn');}   /* 처음 받음 (늦게 들어온 기기는 여기서 시작해서 장면을 따라감) */
-  if(o.ph==='scn'&&OP.ph==='title'){opBackScn(o.i|0);return;}   /* 방장이 타이틀에서 [◀ 이전] */
-  if(o.ph==='scn')OP.W={i:o.i|0,full:!!o.full,end:!!o.end};
-  else if(o.ph==='title'&&OP.ph==='scn'){const st=BOOTH.op.Scn.stage.st();if(!st.out)BOOTH.op.Scn.stage.skip();}}   /* 방장이 건너뜀 → 나도 바로 타이틀 (끝나는 중이면 그대로) */
+  if(!OP||screen!=='op'){OP={ph:''};opShow('title');return;}   /* 12/11: 시나리오 없음 → 처음 받으면 바로 타이틀 */
+}   /* 이미 타이틀이면 그대로 (예전 시나리오 장면 맞추기 · [◀ 이전] 은 없앰) */
 /* 매 프레임 (60분의 1초 단위로 진행) */
 function opTick(dt){if(!OP||screen!=='op')return;const O=BOOTH.op;OP_ACC+=dt;
   while(OP_ACC>=1000/60){OP_ACC-=1000/60;if(OP.ph==='scn'){O.Scn.update();if(!amHost()&&OP.W)O.Scn.stage.sync(OP.W.i,OP.W.full,OP.W.end);}else if(OP.ph==='title')O.Title.update();}
@@ -515,7 +537,7 @@ const OPC_NX={start:'게임 시작',sn:'다음 장면',np:'다음 설명',go:'�
 const opcNxName=c=>c==='fn'?finLabel():OPC_NX[c]||'';   /* 최종 결과: 4위 공개 → 3위 공개 → … → 1위 공개 */
 const opcNext=()=>{const c=ctlPri();return OPC_NX[c]?c:'';};   /* 일시정지 · 대기방은 [다음] 이 아님 (아래 줄 버튼) */
 function opcStat(){if(screen==='lobby'){const S=LOBBY?LOBBY.slots.filter(s=>s&&!s.bot):[];return `대기방 · READY ${S.filter(s=>s.ready).length} / ${S.length}`;}
-  if(screen==='op'){if(!OP)return '';if(OP.ph==='title')return '메인 타이틀';const s=BOOTH.op.Scn.stage.st();return `시나리오 ${Math.min(s.i+1,s.n)} / ${s.n}`;}
+  if(screen==='op'){if(!OP)return '';return '메인 타이틀';}
   if(screen==='result')return '최종 결과'+(FIN_F&&!FIN_F.local&&FIN_G.length?` · 공개 ${FIN_N} / ${FIN_G.length}`:'');if(!GAME||!GDEF)return '';const nm=GDEF.title||'';
   if(GAME.gresAt)return nm+(GAME.gacc&&!GAME.gresLast?' · 누적 점수':' · 결과');   /* 마지막 판은 누적 단계 없음 */if(GAME.intro>0)return `${nm} · 설명`;
   const S=LASTS;return nm+(!S?'':S.pz?' · 일시정지':S.ph==='end'?' · 끝':S.ph==='play'?' · 플레이 중':'');}
@@ -646,7 +668,7 @@ const CTL_SVG=(()=>{const P=b=>`<svg viewBox="0 0 12 12" width="24" height="24" 
     fn:P('<rect x="1" y="7" width="3" height="4" stroke="none"/><rect x="4.5" y="2" width="3" height="9" stroke="none"/><rect x="8" y="5" width="3" height="6" stroke="none"/>')};})();
 const CTL_NAME={res:'결과 보기 ▶',sn:'다음 ▶',sk:'건너뛰기',pause:'일시정지',acc:'누적 점수 ▶',resume:'이어서 진행 ▶',pp:'◀ 이전',np:'다음 ▶',start:'게임 시작',go:'게임 시작 ▶',restart:'이 판 다시',lobby:'대기방으로',next:'다음 게임 ▶',last:'최종 결과 ▶',fn:'순위 공개 ▶'};
 const ctlOn=()=>NET.on&&NET.role==='spectator'&&NET.op&&['lobby','op','game','result'].includes(screen);
-function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return['start'];if(screen==='op')return OP&&OP.ph==='title'?['go','lobby']:['sn'].concat(opScnI()>0?['pp']:[],['sk','lobby']);   /* 오프닝: 시나리오 = [다음] [◀ 이전] [건너뛰기] · 타이틀 = [게임 시작] [◀ 이전 = 마지막 장면] */
+function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return['start'];if(screen==='op')return OP&&OP.ph==='title'?['go','lobby']:['lobby'];   /* 오프닝: 시나리오 = [다음] [◀ 이전] [건너뛰기] · 타이틀 = [게임 시작] [◀ 이전 = 마지막 장면] */
   if(screen==='result'){const st=FIN_F&&!FIN_F.local;return(st&&FIN_N<FIN_G.length?['fn']:[]).concat(st&&FIN_N>0?['pp']:[],['lobby']);}   /* 최종 결과: [순위 공개] 한 번에 한 순위씩 · [◀ 이전] 마지막 공개 되돌리기 */if(!GAME)return['lobby'];
   if(GAME.gresAt){const G=GAME.gresG||{};return[GAME.gacc?(GAME.gresLast?'last':'next'):'acc'].concat(GAME.gacc&&!G.first&&!G.last?['pp']:[],['restart','lobby']);}   /* 누적 점수 → [◀ 이전] 이번 판 점수 */return(GAME.intro>0?[INTRO_PG<INTRO_N-1?'np':'go'].concat(INTRO_PG>0?['pp']:[]):LASTS&&LASTS.ph==='end'?['res']:LASTS&&LASTS.pz?(LASTS.pzc?[]:['resume']):LASTS&&LASTS.ph==='play'&&!GAME.gresAt?['pause']:[]).concat(['restart','lobby']);}   /* [이 판 끝내기] 버튼은 없앰 (판은 시간이 다 되면 끝남) */
 let CTL_KEY='',CTL_ASK='',CTL_AT=0,CTL_PRI='',CTL_MV=false,CTL_PAT=0;
@@ -664,9 +686,9 @@ function sendCtl(c){if(c==='np'||c==='pp'&&screen==='game'&&GAME&&GAME.intro>0){
   if(['restart','lobby','sk'].includes(c)){const n=performance.now();if(CTL_ASK!==c||n-CTL_AT>2500){CTL_ASK=c;CTL_AT=n;toast(`한 번 더 누르면 [${CTL_NAME[c]}]`,2500,true);return;}CTL_ASK='';}   /* 되돌릴 수 없는 것은 두 번 */
   if(NET.isHost){if(!ctlDup(c==='last'?'next':c,NET.id))hostCtl(c==='last'?'next':c,NET.id);return;}   /* 진행자 기기가 방장이면 (송출 · 플레이어가 없을 때) 바로 실행 */
   NET.send({t:'ctl',c:c==='last'?'next':c},NET.hostId);toast(`[${CTL_NAME[c]}] 요청`,1200);}
-/* 진행자 2대가 같은 버튼을 0.8초 안에 누르면 한 번만 (같은 기기의 연속 누름은 그대로) */
+/* (12/11 전: 진행자 2대가 같은 버튼을 0.8초 안에 누르면 한 번만) */
 let CTL_LAST={c:'',from:'',at:0};
-function ctlDup(c,from){const n=performance.now(),d=c===CTL_LAST.c&&from!==CTL_LAST.from&&n-CTL_LAST.at<800;if(!d)CTL_LAST={c,from,at:n};return d;}
+function ctlDup(c,from){CTL_LAST={c,from,at:performance.now()};return false;}   /* 12/11: 진행자 기기마다 누를 때마다 한 번씩 그대로 실행 (예전: 다른 기기가 0.8초 안에 같은 버튼을 누르면 한 번만) */
 function hostCtl(c,from){const say=m=>from===NET.id?toast(m):NET.send({t:'msg',m},from);
   if(c==='start'){if(screen==='lobby'&&LOBBY&&!GAME&&!OP){const hum=LOBBY.slots.filter(s=>s&&!s.bot);if(!hum.length){say('입장한 플레이어가 없습니다');return;}if(hum.length<needHumans()||hum.some(s=>!s.ready)){say('플레이어가 모두 READY 해야 시작할 수 있습니다');return;}lobbyStart();}return;}
   if(OP&&['sn','sk','go','pp'].includes(c)){opAct(c,say);return;}   /* 오프닝: 다음 · 이전 · 건너뛰기 · 게임 시작 */
@@ -745,7 +767,7 @@ function showFinal(F,n){FIN_F=F;FIN_G=finGroups(F);FIN_N=0;show('result');docume
   $('resTitle').innerHTML='&nbsp;';   /* 발표 문구 없음 (1위 공개 때 "OOO 최종 우승!" 만) */$('resGame').textContent=`${F.games.length}개 게임 누적 점수`;$('resPs').innerHTML='';$('resNote').innerHTML='&nbsp;';
   const rk=finRanks(F),box=$('resBox');box.classList.add('fin');box.style.height=(4*FIN_H-8)+'px';
   box.innerHTML=F.order.map((i,r)=>`<div class="rrow hid" id="fr${i}" style="transform:translateY(${r*FIN_H}px)"><b class="rk">${rk[i]}위</b><i class="sw" style="background:${PCOL[i]}"></i><span class="ci">${charImg(F.slots[i].ch,1)}</span><span class="nm">? ? ?</span>`+
-    `<span class="gs">${F.games.map((g,n)=>`${String(n+1).padStart(3,'0')} <b>${(g.ps[i]|0).toLocaleString()}</b>`).join(' · ')}</span><b class="pt">???</b></div>`).join('');
+    `<span class="gs">${F.games.map((g,n)=>`<span style="white-space:nowrap">${String(n+1).padStart(3,'0')} <b>${(g.ps[i]|0).toLocaleString()}</b></span>`).join(' · ')}</span><b class="pt">???</b></div>`).join('');
   AU.sfx('end');
   if(F.local){const groups=FIN_G.slice(),top=groups.pop();let t=1300;   /* 혼자 연습: 저절로 공개 (아래 순위부터 1.5초마다 → 두구두구 → 1위) */
     groups.forEach(g=>{FIN_T.push(setTimeout(()=>finOpen(F,g.l,false),t));t+=1500;});
@@ -816,4 +838,4 @@ setInterval(()=>{bcastUpd();$('netst').textContent=NET.on?(NET.role==='spectator
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */
 /* 메인 BGM (12/10): 시나리오(오르골 BGM) · 003 게임(설명창 연습 · 플레이 = 게임 곡) 밖은 어디서나 — 메인 · 캐릭터 선택 · 대기방 · 타이틀 · 설명창 · 게임 · 결과 · 최종 결과 */
 function bgmWant(){if(screen==='op')return!(OP&&OP.ph==='scn');if(screen==='game'&&GAME&&GDEF&&GDEF.bgm===false)return!!GAME.gresAt;return true;}
-setInterval(()=>{AU.bgm(bgmWant());const on=['char','lobby','game'].includes(screen)&&isLocal();   /* 온라인 플레이어는 [메인으로] 없음 (12/10 · 진행자는 컨트롤러 왼쪽 위) */if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);
+setInterval(()=>{AU.bgm(bgmWant()&&!(typeof BOOTH!=='undefined'&&BOOTH.songOn&&BOOTH.songOn()));   /* 12/11: 003 곡이 나오는 동안은 어떤 화면이든 메인 BGM 끔 (겹침 방지) */const on=['char','lobby','game'].includes(screen)&&isLocal();   /* 온라인 플레이어는 [메인으로] 없음 (12/10 · 진행자는 컨트롤러 왼쪽 위) */if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);

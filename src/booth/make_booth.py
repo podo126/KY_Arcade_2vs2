@@ -12,7 +12,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(D, '..', '..', '..', 'KY_Arcade', 'KY_Arcade', 'index.html'))
 html = open(SRC, encoding='utf-8').read()
 BLOCKS = ['core/util.js', 'core/pixart.js', 'difficulty.js', 'core/score.js', 'assets/characters.js', 'assets/stage_bg.js',
-          'core/juice.js', 'games/dodge.js', 'games/dance.js', 'games/whack.js', 'games/sprout.js', 'cutscene.js', 'scenario.js']
+          'core/juice.js', 'games/dodge.js', 'games/dance.js', 'games/whack.js', 'games/sprout.js', 'cutscene.js']   # 12/11: scenario.js(오프닝 시나리오 · 그림 약 1.1MB) 뺌 → 아래 Scn · ScnBgm 빈 껍데기
 # cutscene.js = 타이틀 화면 · scenario.js = 오프닝 시나리오 (무대용: 대기방 START 뒤 모두에게 같이 재생 · 진행 제어로만 넘김)
 def block(name):
     if name == 'difficulty.js':   # 무대용 난이도는 따로 (부스 난이도를 올려도 무대용은 그대로) → difficulty_stage.js
@@ -61,7 +61,8 @@ const SFX=(()=>{let ac=null,sfxG=null,bgmG=null;const on=true;
 const OP_CSS=''' + json.dumps(OP_CSS, ensure_ascii=False) + ''',OP_HTML=''' + json.dumps(OP_HTML, ensure_ascii=False) + ''';   /* 시나리오 · 타이틀 화면 (부스 그대로) */
 '''
 TAIL = open(os.path.join(D, 'battle_tail.js'), encoding='utf-8').read()
-out = HEAD + '\n'.join(f'/* ===== {b} ===== */\n' + (scenario(block(b)) if b == 'scenario.js' else block(b)) for b in BLOCKS) + '\n' + SFX + TAIL + '\n})();\n'
+SCN_STUB = 'const Scn=null,ScnBgm={start(){},stop(){}};   /* 12/11: 무대용은 시나리오 없음 (부스 scenario.js 를 넣지 않음) */\n'
+out = HEAD + '\n'.join(f'/* ===== {b} ===== */\n' + (scenario(block(b)) if b == 'scenario.js' else block(b)) for b in BLOCKS) + '\n' + SCN_STUB + SFX + TAIL + '\n})();\n'
 # 무대용: 게임 화면 안 "버튼을 누르면 계속 / 시작!" 안내 글자는 그리지 않음 (진행은 진행자가 모두 통제 · 방송 화면에 나가지 않게) — 004 결과 화면 · 공통 설명 창 (12/10: 003 결과 창은 부스에서 없앰 → 2곳)
 out, n5 = re.subn(r"K9\(g,'버튼을 누르면 (계속|시작!)',", "void(g,", out)
 if n5 != 2: sys.exit(f'부스 게임의 "버튼을 누르면 계속/시작" 글자 수가 바뀌었습니다 ({n5}곳) — make_booth.py 확인')
