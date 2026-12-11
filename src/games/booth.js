@@ -115,7 +115,7 @@ function boothDraw(gx,S,pd,me,f){const P=pd;if(!S||!GAME)return;cdBanner(S);P.hi
   if(!(GAME.intro>0)&&(S.ph==='play'||S.ph==='end')){P.acc+=dt;while(P.acc>=1000/60){P.acc-=1000/60;btTick(P,S,myIndex());}}else P.acc=0;
   const prac=GAME.intro>0&&me>=0&&me===myIndex();   /* 연습 시간 (내 자리가 있는 플레이어만) */
   if(prac){P.pacc=(P.pacc||0)+dt;while(P.pacc>=1000/60){P.pacc-=1000/60;btPracStep(P,me);}}else{P.pacc=0;if(P.prac)btPracEnd(P,me);}
-  BOOTH.watchVol(me<0?.35:1);   /* 관전: 4명 게임 효과음을 작게 (플레이어 기기는 내 게임 소리 그대로) */
+  BOOTH.watchVol(me<0?.55:1);   /* 관전: 4명 게임 효과음을 조금 작게 (12/11: .35 → .55) (플레이어 기기는 내 게임 소리 그대로) */
   if(me<0&&GAME.intro>0){btDemoDraw(P,dt);return;}if(P.demo){P.demo=null;delete P.cv.demo;}   /* 관전 설명창: 플레이어와 같은 배치 · 왼쪽은 데모 */
   if(me<0){btSpecDraw(P,S,f);return;}
   /* 내 게임: 크게 + 플레이어 색 3도트 테두리 (안팎 검은 선) */

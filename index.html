@@ -718,10 +718,10 @@ function pxGrad(cols,w,h){const key=cols.join()+'|'+w+'x'+h,C=pxGrad.c||(pxGrad.
 const DIFF_TABLE={
   // 새 게임을 넣으면 여기에 게임 id 별로 값을 추가 (예: game1:{lives:3, enemySpd:1.2})
   // 점수 배율은 core/score.js 의 SCORE_MUL 한곳에서 관리
-  dodge:{lives:3, fallSpd:1.15, levelSec:5.5, spawnRate:1.4, respawnInv:120, stormSec:14, umbrellaSec:18},   // 001 할 일 피하기 (12/11 오후: 난이도↑ 낙하 1.05→1.15 · SPEED UP 7→5.5초 · 개수 1.25→1.4 · 12/11: 30초 · 떨어지는 빈도 .85 → 1.25 · 업무 폭탄 24 → 14 = 15초에 사이렌 → 16.5초부터 3초 쏟아짐 · 한 판에 한 번)
+  dodge:{lives:3, fallSpd:1.15, levelSec:5.5, spawnRate:1.4, respawnInv:120, stormSec:14, umbrellaSec:18, extra:.45},   // 001 할 일 피하기 (12/11 저녁: 캐릭터 위가 아닌 곳에 45% 확률로 하나 더 · 12/11 오후: 난이도↑ 낙하 1.05→1.15 · SPEED UP 7→5.5초 · 개수 1.25→1.4 · 12/11: 30초 · 떨어지는 빈도 .85 → 1.25 · 업무 폭탄 24 → 14 = 15초에 사이렌 → 16.5초부터 3초 쏟아짐 · 한 판에 한 번)
     // fallSpd 낙하 속도 배율 · levelSec 몇 초마다 SPEED UP · spawnRate 떨어지는 개수 배율 · respawnInv 맞은 뒤 무적(프레임, 60=1초)
     // stormSec 업무 폭탄 경보 간격(초) · umbrellaSec 휴가 파라솔이 나오는 간격(초)
-  whack:{time:35, missPen:0, upTime:.82, spawnRate:1.6, fakeRate:.9, goldRate:1.2, bossTaps:40, bossSec:5, centerWin:14},   // 002 스트레스 뿅망치 (12/11: 60초 → 35초 · 등장 1.5 → 1.6 · v1.7: 가짜↓ 황금↑ 보스 연타↓ 냄비 판정 넓게 · 12/09: 등장 빈도 1.12→1.5 · 평소 동시 2마리)
+  whack:{time:30, missPen:0, upTime:.82, spawnRate:1.6, fakeRate:1.6, goldRate:1.2, bossTaps:40, bossSec:5, centerWin:14},   // 002 스트레스 뿅망치 (12/11 저녁: 35초 → 30초 · 보라 가짜 양파 .9 → 1.6 · 12/11: 60초 → 35초 · 등장 1.5 → 1.6 · v1.7: 가짜↓ 황금↑ 보스 연타↓ 냄비 판정 넓게 · 12/09: 등장 빈도 1.12→1.5 · 평소 동시 2마리)
     // time 제한 시간(초) · missPen 헛방 감점(무대용 0 = 감점 없음 · 12/10) · upTime 쿵야가 나와 있는 시간 배율(작을수록 빨리 숨음) · 올라오기/들어가기는 3프레임(휙) · spawnRate 튀어나오는 빈도 배율
     // fakeRate 가짜 양파(때리면 감점) 빈도 배율 · goldRate 황금 쿵야 빈도 배율
     // bossTaps 대왕 양파쿵야를 쓰러뜨리는 연타 수 · bossSec 대왕 양파쿵야 제한 시간(초, 못 잡으면 점수 없이 도망)
@@ -1134,6 +1134,7 @@ class Dodge{
     else if(L>=2&&r<.45)this.addPoo(Math.random()<.5?aim:rnd(20,DG_W-20),{big:true});
     else if(L>=3&&r<.6)this.addPoo(rnd(30,DG_W-30),{zig:rnd(14,26)});
     else this.addPoo(Math.random()<.35?aim:rnd(8,DG_W-8));
+    {const ex=(DIFF_TABLE.dodge||{}).extra||0;if(ex&&Math.random()<ex){let x=rnd(8,DG_W-8);for(let k=0;k<4&&Math.abs(x-p.x)<40;k++)x=rnd(8,DG_W-8);this.addPoo(x);}}   /* 12/11: extra 확률로 캐릭터 위가 아닌 곳에 하나 더 (표에 없으면 0) */
     this.spT=Math.round(gap*rnd(.8,1.2));}
   /* 업무 폭탄 경보 → 폭탄 3초 → 휴식 2초 */
   upStorm(){const S=this.storm;if(this.t<=60)return;
@@ -1181,7 +1182,7 @@ class Dodge{
     this.cheer.step();
     if(this.demo&&p.dead===1){this.pl[0]=this.mkP();this.reset();}}
   /* 아슬 콤보: 연속으로 아슬아슬하게 피하면 보너스가 커짐 */
-  nearMiss(p){p.near++;const b=50+Math.min(p.near,20)*25;this.add(p,b);
+  nearMiss(p){p.near++;const b=50+Math.min(p.near,20)*25;this.add(p,b);if(this.tick-(this.nearSfx||-99)>12){this.nearSfx=this.tick;this.api.sfx('near');}   /* 12/11: 아슬! 효과음 (0.2초 안에 겹치면 한 번만) */
     if(!p.hurt){this.emo(p,'near');const hy=DG_FLOOR-p.hop-this.chH()+6;this.J.tear(p.x-8,hy,-1.3,-2.2,true);this.J.tear(p.x+8,hy,1.3,-2,false);this.J.shake(3);this.J.glint(p.x+(p.face>0?14:-14),hy-6,'#bff4ff',4);}
     this.fx.push({t:0,x:p.x,y:DG_FLOOR-50,txt:p.near>1?'아슬 x'+p.near:'아슬!',st:'cyan',kr:1});
     if(p.near%10===0){this.add(p,2000);this.J.hit(5,6);this.api.sfx('item');this.emo(p,'joy');this.J.ring(p.x,DG_FLOOR-20,'#bff4ff',36,16,18);this.J.spark(p.x,DG_FLOOR-24,['#bff4ff','#ffffff','#fff419'],18,{v:3.2});
@@ -1412,7 +1413,7 @@ function dnAnalyze(buf){const sr=buf.sampleRate,c=buf.getChannelData(0),R=200,ho
   return{bpm,offset:((off%(4*sp))+4*sp)%(4*sp)};}
 const DN_SND={ac:null,out:null,noise:null,
   init(){if(this.ac)return true;try{const a=this.ac=new(window.AudioContext||window.webkitAudioContext)();const c=a.createDynamicsCompressor();c.connect(a.destination);
-      this.out=a.createGain();this.out.gain.value=.42*VOL.bgm;this.out.connect(c);this.fo=a.createGain();this.fo.gain.value=.42*VOL.sfx;this.fo.connect(c);this.sg=a.createGain();this.sg.gain.value=DN_SONG.gain;this.sg.connect(a.destination);const n=a.createBuffer(1,a.sampleRate,a.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=n;
+      this.out=a.createGain();this.out.gain.value=.42*VOL.bgm;this.out.connect(c);this.fo=a.createGain();this.fo.gain.value=.52*VOL.sfx;this.fo.connect(c);this.sg=a.createGain();this.sg.gain.value=DN_SONG.gain;this.sg.connect(a.destination);const n=a.createBuffer(1,a.sampleRate,a.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=n;
       const wake=()=>{try{if(a.state!=='running'&&!DN_SND.hold)a.resume();}catch(e){}};['keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,wake,true));wake();}catch(e){this.ac=null;}return!!this.ac;},
   vol(){return(typeof AU!=='undefined'&&AU.on===false)?0:1;},
   /* ---- BGM 파일: 불러오기 · 분석 · 재생 ---- */
@@ -1433,7 +1434,7 @@ const DN_SND={ac:null,out:null,noise:null,
   snare(t){this.nz(t,.15,.32,1300);this.tone(t,200,.08,'triangle',.22,130);},
   hat(t,open){this.nz(t,open?.12:.035,open?.1:.07,7500);},
   /* 효과음 (지금 바로) */
-  applyVol(){if(!this.ac)return;const v=this.vol();if(this.sg)this.sg.gain.value=DN_SONG.gain*v*VOL.bgm;if(this.out)this.out.gain.value=.42*VOL.bgm;if(this.fo)this.fo.gain.value=.42*VOL.sfx;},
+  applyVol(){if(!this.ac)return;const v=this.vol();if(this.sg)this.sg.gain.value=DN_SONG.gain*v*VOL.bgm;if(this.out)this.out.gain.value=.42*VOL.bgm;if(this.fo)this.fo.gain.value=.52*VOL.sfx;},
   fx(k,i){this.fxOn=true;try{this.fx0(k,i);}finally{this.fxOn=false;}},
   fx0(k,i){const a=this.ac;if(!a)return;const t=a.currentTime+.005;
     if(k==='arrow')this.tone(t,this.hz(76+Math.min(i,12)),.06,'square',.12);
@@ -1531,7 +1532,7 @@ class Dance{
       if(k%2===0)S.tone(t,S.hz(bass+(k%4===2?12:0)),s16*1.6,'triangle',.3);
       if(!ch){if(k===2||k===6||k===10||k===14)for(const n of tri)S.tone(t,S.hz(n),s16*.9,'square',.035);}
       else{S.tone(t,S.hz(tri[k%3]+12),s16*.8,'square',.025);const ln=DN_LEAD[m%4][k];if(ln)S.tone(t,S.hz(ln),s16*1.7,'square',.06);}}}
-  update(ins){this.tick++;if(this.over||this.cleared)return;
+  update(ins){this.tick++;if(!this.demo&&typeof AU!=='undefined'&&AU.bgmPlaying)this.stopShellBgm();   /* 12/11: 003 중에는 메인 BGM 이 어떤 경로로든 다시 켜지면 바로 끔 (게임 곡과 겹침 방지) */if(this.over||this.cleared)return;
     if(this.useSong&&DN_SND.hold&&this.state==='song'){DN_SND.hold=false;DN_SND.ac.resume();}   // 일시정지 풀림 → 곡도 다시
     if(this.snd)DN_SND.applyVol();
     if(this.J.step())return;
@@ -2561,11 +2562,12 @@ const Scn=(()=>{let el=null,i=0,t=0,cb=null,segs=[],k=0,c=0,ct=0,doneT=-1,out=0,
 
 /* 효과음: 부스 셸의 효과음 표 그대로 (내 게임만 소리를 냄) */
 const SFX=(()=>{let ac=null,sfxG=null,bgmG=null;const on=true;
-  function init(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();sfxG=ac.createGain();sfxG.gain.value=.5;sfxG.connect(ac.destination);bgmG=ac.createGain();bgmG.gain.value=.2;bgmG.connect(ac.destination);}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();}
+  function init(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();sfxG=ac.createGain();sfxG.gain.value=.6;sfxG.connect(ac.destination);bgmG=ac.createGain();bgmG.gain.value=.2;bgmG.connect(ac.destination);}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();}
   function tone(f1,f2,d,type='square',v=.15,delay=0){if(!ac||!on)return;const t=ac.currentTime+delay,o=ac.createOscillator(),gn=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(sfxG);o.start(t);o.stop(t+d+.02);}
   function noise(d,v=.2,f=1200){if(!ac||!on)return;const n=Math.floor(ac.sampleRate*d),buf=ac.createBuffer(1,n,ac.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
     const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),gn=ac.createGain();fl.type='lowpass';fl.frequency.value=f;gn.gain.value=v;s.buffer=buf;s.connect(fl);fl.connect(gn);gn.connect(sfxG);s.start();}
-  const S={move:()=>tone(660,660,.04,'square',.07),select:()=>tone(523,1046,.12),
+  const S={move:()=>tone(660,660,.04,'square',.07),near:()=>{tone(1568,2093,.07,'triangle',.06);tone(2093,2093,.06,'triangle',.03,.05);},   /* 12/11: 001 아슬! — 부드러운 삼각파 '띵' (작게 · 짧게) */
+    select:()=>tone(523,1046,.12),
     start:()=>{tone(392,784,.1);tone(784,1568,.2,'square',.12,.1);},jump:()=>tone(300,700,.1,'square',.06),swing:()=>noise(.06,.08,3000),
     hit2:()=>{noise(.15,.3,1200);tone(160,50,.15,'sawtooth',.12);},block:()=>tone(1200,900,.05,'triangle',.1),
     ko:()=>{tone(400,60,.6,'sawtooth',.15);noise(.4,.2,800);},
@@ -2633,7 +2635,7 @@ const SFX=(()=>{let ac=null,sfxG=null,bgmG=null;const on=true;
           const k=t+.78;{const x=ac.createOscillator(),g=ac.createGain();x.type='sine';x.frequency.setValueAtTime(110,k);x.frequency.exponentialRampToValueAtTime(36,k+.55);x.connect(g);g.connect(o);env(g,k,.75,.004,.6);x.start(k);x.stop(k+.7);}   /* 쿵 */
           {const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(.5);f.type='lowpass';f.frequency.value=380;s.connect(f);f.connect(g);g.connect(o);env(g,k,.6,.003,.4);s.start(k);}}};})(),
   });
-  return{init,play(n){if(!ac||!AU.on&&!/Off$/.test(n))return;if(S[n])S[n]();},ctx:()=>ac,watch(v){if(sfxG)sfxG.gain.value=.5*v;},bus(){if(bgmG)bgmG.gain.value=AU.on?.2:0;return bgmG;}};})();   /* bus = 시나리오 오르골 BGM (소리 끔이면 0) */
+  return{init,play(n){if(!ac||!AU.on&&!/Off$/.test(n))return;if(S[n])S[n]();},ctx:()=>ac,watch(v){if(sfxG)sfxG.gain.value=.6*v;},bus(){if(bgmG)bgmG.gain.value=AU.on?.2:0;return bgmG;}};})();   /* bus = 시나리오 오르골 BGM (소리 끔이면 0) */
 const OP_CSS="#cut{position:absolute;inset:0;z-index:30;background:#000}\n#cutCv,#cutFg{position:absolute;inset:0;width:1280px;height:720px;image-rendering:pixelated}\n#cutFg{pointer-events:none}   /* 타이틀 앞 레이어: 관객 뒤통수 · 처음 흰 빛 → PRESS ANY BUTTON 문구(#ttl)보다 앞 */\n/* 오프닝 시나리오 (타이틀 앞): 원본 1920x1080 그림을 무대 1280x720 에 맞춤 (좌표 = 원본 x 2/3) */\n#scn{position:absolute;inset:0;z-index:31;background:#000;overflow:hidden;cursor:pointer;user-select:none}\n#scnBg>div{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;transition:opacity .45s}\n#scnBg>div.on{opacity:1}\n#scnRows{transition:opacity .35s}\n#scnBg img{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scnBg img.px{image-rendering:pixelated}\n#scnBg .bl{position:absolute;left:0;top:0;width:1280px;height:720px;opacity:0;animation:scnBlush 3.4s ease-in-out infinite}\n#scnBg .bl i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,70,95,.85),rgba(255,70,95,.45) 55%,rgba(255,70,95,0));mix-blend-mode:multiply}\n@keyframes scnBlush{0%,100%{opacity:0}50%{opacity:.55}}\n#scnBg .vg{position:absolute;left:0;top:0;width:1280px;height:720px}\n#scn.blink{background:transparent;pointer-events:none;cursor:default}\n#scn.blink>:not(#scnLid){display:none}\n#scnCap{position:absolute;left:53.3px;top:41.3px;width:508px;height:41.3px}\n#scnBub{position:absolute;left:290.7px;top:127.3px;width:262px;height:176px;transform-origin:70% 100%;opacity:0;transform:scale(.3)}\n#scnBub.on{opacity:1;transform:scale(1);transition:transform .32s cubic-bezier(.3,1.8,.5,1),opacity .12s}\n#scnRows img{position:absolute}\n#scnRows img.ic{left:0;top:0;width:1280px;height:720px;image-rendering:pixelated;opacity:0;transition:opacity .9s ease-in}\n#scnDlg .tx span{visibility:hidden}\n#scnDlg .tx span.v{visibility:visible}\n#scnDlg{position:absolute;left:94.7px;width:1092px;border-radius:13px;background:linear-gradient(#0a8dc4,#0870a6 45%,#06506f);\n  box-shadow:0 0 14px 2px rgba(120,220,255,.45),inset 0 1px 0 rgba(255,255,255,.25);opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s,top .25s,height .25s}\n#scnDlg.on{opacity:1;transform:none}\n#scnDlg .nm{position:absolute;left:0;top:0;bottom:0;width:281px;display:grid;place-items:center;font:36px/1 var(--kr);color:#fff;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnDlg .sep{position:absolute;left:281px;top:9px;bottom:9px;width:2px;background:linear-gradient(transparent,rgba(255,255,255,.75) 40%,rgba(255,255,255,.75) 60%,transparent)}\n#scnDlg .tx{position:absolute;left:283px;right:0;top:0;bottom:0;display:grid;place-items:center;text-align:center;font:35px/1.55 var(--kr);color:#fff;white-space:pre;text-shadow:0 2px 0 rgba(0,40,70,.35)}\n#scnNx{position:absolute;left:1135px;top:613px;width:0;height:0;border-style:solid;border-width:15px 0 15px 19px;border-color:transparent transparent transparent #a9c7ee;visibility:hidden}\n#scnNx.on{visibility:visible;animation:blink .8s steps(1) infinite}\n#scnLid,#scnLid>*{position:absolute;left:0;width:1280px;pointer-events:none}\n#scnLid{inset:0;display:none}\n#scnLidT{top:0;height:1120px}#scnLidT i{display:block;height:720px;background:#000}#scnLidT img,#scnLidB img{display:block;width:1280px;height:400px}#scnLidB img{height:393px}\n#scnLidB{top:0;height:1113px}#scnLidB i{display:block;height:720px;background:#000}\n#scnLidK{inset:0;height:720px;background:#000}\n#scnSkip{position:absolute;left:1046.7px;top:20px;width:200px;height:76.7px;filter:drop-shadow(0 0 6px rgba(0,180,255,.5))}\n#scnSkip:hover{filter:drop-shadow(0 0 10px rgba(120,220,255,.9))}\n#scnStart{position:absolute;left:1046.7px;top:102px;width:200px;text-align:center;font:16px/1 var(--pf);color:#fff;text-shadow:2px 2px 0 rgba(0,40,70,.8);pointer-events:none}   /* SKIP 아래 작은 안내: START 버튼 = 건너뛰기 */\n#scnFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}\n#ttl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:468px}   /* 로고는 캔버스의 게임기 화면 안에 그림 → 문구는 화면 안 로고 아래 (게임 좌표 y×4) */\n#ttlLogo{display:none}\n.ttlPress{margin-top:0;font:20px var(--pf);color:var(--yellow);animation:blink 1s steps(1) infinite;visibility:hidden}\n#ttl.ready .ttlPress{visibility:visible}\n.ttlPress{font-size:32px}\n@keyframes blink{50%{opacity:0}}\n",OP_HTML="<div id=\"cut\" hidden><canvas id=\"cutCv\"></canvas>\n    <div id=\"ttl\" hidden><img id=\"ttlLogo\" alt=\"KY Restaurant 2\"><div class=\"ttlPress\">PRESS ANY BUTTON</div></div><canvas id=\"cutFg\"></canvas></div>\n  <div id=\"scn\" hidden><div id=\"scnBg\"></div><img id=\"scnCap\" alt=\"\"><img id=\"scnBub\" alt=\"\"><div id=\"scnRows\"></div>\n    <div id=\"scnDlg\"><div class=\"nm\">양파쿵야</div><i class=\"sep\"></i><div class=\"tx\"></div></div><b id=\"scnNx\"></b>\n    <div id=\"scnLid\"><div id=\"scnLidT\"><i></i><img alt=\"\"></div><div id=\"scnLidB\"><img alt=\"\"><i></i></div><div id=\"scnLidK\"></div></div>\n    <img id=\"scnSkip\" alt=\"SKIP\"><div id=\"scnStart\">START ▶</div><div id=\"scnFade\"></div></div>";   /* 시나리오 · 타이틀 화면 (부스 그대로) */
 /* ===== 무대용 대전 연결부 (make_booth.py 가 BOOTH 끝에 붙임 · 이 파일은 직접 고쳐도 됨) =====
    한 게임 인스턴스 = B {gid, g(부스 게임), rng(시드 난수), f(진행한 프레임 수), own(내 게임: 소리 · 곡)}
@@ -2841,7 +2843,7 @@ function boothDraw(gx,S,pd,me,f){const P=pd;if(!S||!GAME)return;cdBanner(S);P.hi
   if(!(GAME.intro>0)&&(S.ph==='play'||S.ph==='end')){P.acc+=dt;while(P.acc>=1000/60){P.acc-=1000/60;btTick(P,S,myIndex());}}else P.acc=0;
   const prac=GAME.intro>0&&me>=0&&me===myIndex();   /* 연습 시간 (내 자리가 있는 플레이어만) */
   if(prac){P.pacc=(P.pacc||0)+dt;while(P.pacc>=1000/60){P.pacc-=1000/60;btPracStep(P,me);}}else{P.pacc=0;if(P.prac)btPracEnd(P,me);}
-  BOOTH.watchVol(me<0?.35:1);   /* 관전: 4명 게임 효과음을 작게 (플레이어 기기는 내 게임 소리 그대로) */
+  BOOTH.watchVol(me<0?.55:1);   /* 관전: 4명 게임 효과음을 조금 작게 (12/11: .35 → .55) (플레이어 기기는 내 게임 소리 그대로) */
   if(me<0&&GAME.intro>0){btDemoDraw(P,dt);return;}if(P.demo){P.demo=null;delete P.cv.demo;}   /* 관전 설명창: 플레이어와 같은 배치 · 왼쪽은 데모 */
   if(me<0){btSpecDraw(P,S,f);return;}
   /* 내 게임: 크게 + 플레이어 색 3도트 테두리 (안팎 검은 선) */
@@ -3041,9 +3043,9 @@ const AU=(()=>{let ac=null,master=null,bgmG=null,bgmS=null,want=false;const BUF=
     for(const k in SND){const b=Uint8Array.from(atob(SND[k]),c=>c.charCodeAt(0)).buffer;ac.decodeAudioData(b).then(x=>{BUF[k]=x;if(k==='bgm'&&want)bgm(true);}).catch(()=>{});}}catch(e){}}
   function bgm(on){if(on&&want&&bgmS)return;   /* 이미 나오는 중이면 그대로 (처음부터 다시 틀지 않음) */want=on;if(bgmS){try{bgmS.stop();}catch(e){}bgmS=null;}if(!on||!ac||!BUF.bgm)return;bgmS=ac.createBufferSource();bgmS.buffer=BUF.bgm;bgmS.loop=true;bgmS.connect(bgmG);bgmS.start();}
   function tone(f,d,type='square',v=.06,f2){if(!ac)return;const o=ac.createOscillator(),gg=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.linearRampToValueAtTime(f2,t+d);
-    gg.gain.setValueAtTime(v,t);gg.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d);}
+    gg.gain.setValueAtTime(v*1.2,t);gg.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d);}
   function noise(d,v=.15,hp=800){if(!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
-    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),gg=ac.createGain();f.type='highpass';f.frequency.value=hp;gg.gain.value=v;s.buffer=b;s.connect(f);f.connect(gg);gg.connect(master);s.start();}
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),gg=ac.createGain();f.type='highpass';f.frequency.value=hp;gg.gain.value=v*1.2;s.buffer=b;s.connect(f);f.connect(gg);gg.connect(master);s.start();}   /* 12/11: 효과음 1.2배 */
   let waka=0;
   /* 게임에서 쓰는 소리 이름: 필요하면 여기에 추가 */
   const S={pickup(){waka^=1;tone(waka?520:390,.07,'square',.035);},power(){tone(300,.4,'square',.05,900);},combo(){[600,800,1000,1300].forEach((f,i)=>setTimeout(()=>tone(f,.08),i*50));},
