@@ -134,7 +134,7 @@ function pxGrad(cols,w,h){const key=cols.join()+'|'+w+'x'+h,C=pxGrad.c||(pxGrad.
 const DIFF_TABLE={
   // 새 게임을 넣으면 여기에 게임 id 별로 값을 추가 (예: game1:{lives:3, enemySpd:1.2})
   // 점수 배율은 core/score.js 의 SCORE_MUL 한곳에서 관리
-  dodge:{lives:3, fallSpd:1.05, levelSec:7, spawnRate:1.25, respawnInv:120, stormSec:14, umbrellaSec:18},   // 001 할 일 피하기 (12/11: 30초 · 떨어지는 빈도 .85 → 1.25 · 업무 폭탄 24 → 14 = 15초에 사이렌 → 16.5초부터 3초 쏟아짐 · 한 판에 한 번)
+  dodge:{lives:3, fallSpd:1.15, levelSec:5.5, spawnRate:1.4, respawnInv:120, stormSec:14, umbrellaSec:18},   // 001 할 일 피하기 (12/11 오후: 난이도↑ 낙하 1.05→1.15 · SPEED UP 7→5.5초 · 개수 1.25→1.4 · 12/11: 30초 · 떨어지는 빈도 .85 → 1.25 · 업무 폭탄 24 → 14 = 15초에 사이렌 → 16.5초부터 3초 쏟아짐 · 한 판에 한 번)
     // fallSpd 낙하 속도 배율 · levelSec 몇 초마다 SPEED UP · spawnRate 떨어지는 개수 배율 · respawnInv 맞은 뒤 무적(프레임, 60=1초)
     // stormSec 업무 폭탄 경보 간격(초) · umbrellaSec 휴가 파라솔이 나오는 간격(초)
   whack:{time:35, missPen:0, upTime:.82, spawnRate:1.6, fakeRate:.9, goldRate:1.2, bossTaps:40, bossSec:5, centerWin:14},   // 002 스트레스 뿅망치 (12/11: 60초 → 35초 · 등장 1.5 → 1.6 · v1.7: 가짜↓ 황금↑ 보스 연타↓ 냄비 판정 넓게 · 12/09: 등장 빈도 1.12→1.5 · 평소 동시 2마리)
@@ -519,7 +519,7 @@ class Dodge{
   constructor(api,demo,opt){this.api=api;this.demo=demo;this.w=DG_W;this.h=DG_H;this.tick=0;this.over=false;this.cleared=false;this.state='play';
     this.ch=demo?(Math.random()<.5?'yk':'jm'):((opt&&opt.ch)||'yk');
     this.P={lives:DV('dodge','lives'),spd:DV('dodge','fallSpd'),lvSec:DV('dodge','levelSec'),rate:DV('dodge','spawnRate'),inv:DV('dodge','respawnInv'),
-      storm:DV('dodge','stormSec'),umb:DV('dodge','umbrellaSec')};
+      storm:DV('dodge','stormSec'),umb:DV('dodge','umbrellaSec'),tl:60*((DIFF_TABLE.dodge||{}).time||0)};   /* tl 제한 시간(프레임) · 0 = 생존 방식 (DV 는 없는 값을 1 로 주므로 표를 직접 읽음) */
     this.SB=new ScoreBook('dodge');this.J=new Juice(api,DG_W,DG_H);this.cheer=new Cheer(api,this.ch);this.pl=[this.mkP(),null];this.state=demo?'play':'help';this.hT=0;this.reset();
     if(demo)this.pvView=[40,DG_FLOOR+3];}   /* 메인 미리보기: 하늘 위쪽(점수 띠 포함) ~ 바닥까지만 → 아래 조작 안내 카드 위로 캐릭터가 보이게 (drawPreview) */
   mkP(){return{x:DG_CX,vx:0,face:1,lives:this.P.lives,inv:0,dash:0,dcd:0,anim:0,score:0,sf:0,hurt:0,dead:0,hop:0,umb:0,near:0,emo:null};}
@@ -562,7 +562,9 @@ class Dodge{
     if(this.demo){this.bi=this.bi||mkIn();feed(this.bi,this.bot());ins=[this.bi];}
     const p=this.pl[0],I=ins[0];
     if(this.state==='help'){this.hT++;p.anim++;if(helpOk(I,this.hT)){this.state='play';this.ban={t:80,txt:'READY'};this.api.sfx('start');this.J.ring(DG_CX,112+DG_SKY,'#fff419',40,16,16);}return;}   /* 설명 창: 버튼을 눌러야 시작 */
+    if(this.state==='end'){p.anim++;if(--this.endT<=0){this.cleared=true;this.J.end();}return;}   /* 12/11: 제한 시간 끝 → TIME UP! 1.5초 → 결과 */
     if(this.ban.t>0){this.ban.t--;this.ban.e=(this.ban.e||0)+1;}
+    if(this.P.tl&&!this.demo&&!p.dead&&this.t>=this.P.tl){this.state='end';this.endT=90;this.endTitle='TIME UP!';this.api.sfx('ko');this.J.setFever(false);this.obj=[];return;}
     if(!p.dead){this.t++;const nl=Math.floor(Math.min(this.t,60*DG_CAP_SEC)/(60*this.P.lvSec));   /* 30초 뒤로는 레벨(속도·개수) 고정 */
       if(nl>this.lv){this.lv=nl;this.ban={t:70,txt:'SPEED UP!'};this.api.sfx('power');}
       if(this.t===60)this.ban={t:40,txt:'GO!'};
@@ -705,7 +707,8 @@ class Dodge{
         dgText(g,'업무 폭탄!',DG_CX,y0+3,'gold',0,1);}}
     if(ST.ph==='storm'){const n=String(Math.ceil(ST.t/60));R(g,DG_CX-16,19,32,22,'#1a0408');R(g,DG_CX-15,20,30,20,'#a8121c');R(g,DG_CX-15,20,30,2,'#ff6a5a');dgText(g,n,DG_CX,22,'white',0,0);}
     /* HUD: 위쪽 검은 띠 (버블 쿵야와 같은 배치) */
-    if(!this.demo)hudBar(g,DG_W,{score:p.score,hi:this.api.hi?this.api.hi():0,t,rl:'LV',rv:this.lv+1});   /* 메인 미리보기(데모)에는 점수 띠 없음 */
+    if(!this.demo){if(this.P.tl){const left=Math.max(0,this.P.tl-this.t),sec=Math.ceil(left/60);hudBar(g,DG_W,{score:p.score,hi:this.api.hi?this.api.hi():0,t,rv:sec,clock:1,warn:sec<=10&&this.state==='play',wt:left});}   /* 12/11: 남은 시간 */
+      else hudBar(g,DG_W,{score:p.score,hi:this.api.hi?this.api.hi():0,t,rl:'LV',rv:this.lv+1});}   /* 메인 미리보기(데모)에는 점수 띠 없음 */
     for(let k=0;k<p.lives;k++)g.drawImage(S.life.r,6+k*8,DG_FLOOR+3);   /* 목숨 = 작은 쏘즙 병 */
     if(p.near>=2&&!p.dead&&!this.demo){const s='아슬 콤보 '+p.near,w=txW(s)+12;dgPill(g,DG_CX-w/2,DG_FLOOR,w,16,'#003a5a','#0e6a90');K9(g,s,DG_CX,DG_FLOOR+2,'#bff4ff','center');}
     if(!this.sidePanel)this.cheer.drawSide(g,DG_W,DG_FLOOR);   /* 응원: 오른쪽 칸(START · ESC 일시정지) 아래에 등장 · 칸이 없는 화면(모바일 등)에선 게임 화면 오른쪽 밖에서 */
@@ -713,6 +716,7 @@ class Dodge{
     if(this.state==='help')this.drawHelp(g);
     else if(this.ban.t>0){const b=this.ban.txt,sp=b==='SPEED UP!',k=Math.min(1,(this.ban.e||0)/6),y=Math.round(80+DG_SKY+(1-k)*-8+(sp?Math.sin(this.ban.t/6)*2:0));
       g.globalAlpha=this.ban.t<10?this.ban.t/10:1;dgText(g,b,DG_CX,y,sp?'red':'gold',1,0);if(sp)dgText(g,'LV '+(this.lv+1),DG_CX,y+30,'white',0,0);g.globalAlpha=1;}
+    if(this.state==='end')dgText(g,'TIME UP!',DG_CX,120+DG_SKY,'red',1,0);   /* 12/11: 제한 시간 끝 */
     this.J.draw(g);}
 }
 
