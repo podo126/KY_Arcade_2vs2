@@ -2927,6 +2927,17 @@ gc.addEventListener('touchmove',e=>{if(!sw||!GDEF||!GDEF.controls.dir||GDEF.cont
    · 참가자 → 방장: 'kyb-in-코드' 채널에 REST로 보냄 (방장만 받음 → 메시지 수 절약) */
 let SBC=null;
 function rt(){if(window.__FAKE_RT)return window.__FAKE_RT;if(!SBC)SBC=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:40}}});return SBC;}
+/* ---------- 버전 (12/11 현장) · 방에 더 새 버전 기기가 들어오면 이 기기는 경기 중이 아닐 때 저절로 새로고침 → 같은 역할로 다시 입장 ----------
+   · 고칠 때마다 APP_VER 를 올림 (숫자가 클수록 새 버전) · 예전 버전(v 없음 = 0) 기기는 진행자 화면에 '예전 버전 기기 n대' 로 보임
+   · 실행.bat 처럼 예전 파일을 직접 연 기기는 새로고침해도 그대로 → 한 번만 시도하고 안내 (무한 새로고침 없음) */
+const APP_VER=2026121103;
+function verCheck(){if(!NET.on)return;const nv=Math.max(0,...NET.members.map(m=>m.v||0));if(nv<=APP_VER)return;
+  if(GAME||!['main','lobby','char','settings'].includes(screen))return;   /* 경기 중 · 결과 화면에서는 끝난 뒤 */
+  let done=0;try{done=+sessionStorage.getItem('kyb_rl')||0;}catch(e){}
+  if(done>=nv){const n=performance.now();if(n-(verCheck.t||0)>20000){verCheck.t=n;toast('이 기기는 예전 버전 파일입니다 · 배포 주소(최신)로 다시 열어 주세요',5000,true);}return;}
+  try{sessionStorage.setItem('kyb_rl',String(nv));sessionStorage.setItem('kyb_auto',NET.op?'op':NET.role);}catch(e){}
+  NET.auto=false;NET.close();location.reload();}
+setInterval(verCheck,1500);
 const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',members:[],on:false,
   connect(room,role,mode){return new Promise((res,rej)=>{this.close();this.room=room;this.role=role;this.id=Math.random().toString(36).slice(2,10);this.h=0;this.t0=Date.now();
     let c;try{c=rt();}catch(e){return rej('url');}
@@ -2944,9 +2955,9 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
     ch.subscribe(st=>{if(st==='SUBSCRIBED'){ch.track(this.meta());}
       else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){if(!done)fail('closed');else if(this.on&&this.ch===ch){this.on=false;onNetLost();}}});});},
   readMembers(){const st=this.ch?this.ch.presenceState():{},L=[];
-    for(const k in st){const p=st[k]&&st[k][0];if(p)L.push({id:k,name:badName(p.name)?'PLAYER':String(p.name||'PLAYER').slice(0,10),   /* 다른 기기에서 걸러지지 않은 이름도 방에선 PLAYER 로 */role:p.role==='spectator'?'spectator':'player',t:+p.t||0,uid:String(p.uid||'').slice(0,16),h:p.h?1:0,op:p.role==='spectator'&&p.op?1:0});}
+    for(const k in st){const p=st[k]&&st[k][0];if(p)L.push({id:k,name:badName(p.name)?'PLAYER':String(p.name||'PLAYER').slice(0,10),   /* 다른 기기에서 걸러지지 않은 이름도 방에선 PLAYER 로 */role:p.role==='spectator'?'spectator':'player',t:+p.t||0,uid:String(p.uid||'').slice(0,16),h:p.h?1:0,op:p.role==='spectator'&&p.op?1:0,v:+p.v||0});}
     return L.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));},
-  applyMembers(L){const was=this.hostId;this.members=L.map(({id,name,role,uid,op})=>({id,name,role,uid,op}));
+  applyMembers(L){const was=this.hostId;this.members=L.map(({id,name,role,uid,op,v})=>({id,name,role,uid,op,v}));
     const h=L.find(m=>m.h)||L.find(m=>!m.op)||L[0];this.hostId=h?h.id:'';   /* 방장 = 방장 표시(h)를 단 기기 중 먼저 들어온 기기: 관전(송출) PC (대기방에서 맡음) · 경기 중 방장을 이어받은 기기 (keep · 경기 끝날 때까지) → 게임 도중에는 방장이 바뀌지 않음 · 없으면 가장 먼저 들어온 기기(진행자 기기는 되도록 제외)
        → 관전 PC 가 방장이면 플레이어가 튕겨도 경기가 이어짐 · 관전 PC 를 새로고침해도 대기방에서 다시 방장 */
     if(this.isHost&&!this.inCh){this.inCh=rt().channel('kyb-in-'+this.room,{config:{broadcast:{self:false}}});this.inCh.on('broadcast',{event:'in'},({payload})=>{if(this.on&&payload)onNet(payload);}).subscribe();}
@@ -2955,7 +2966,7 @@ const NET={ch:null,inCh:null,inSend:null,id:'',hostId:'',room:'',role:'player',m
     try{if(to&&to===this.hostId&&!this.isHost)this.inSend.httpSend('in',o).catch(()=>{});   /* 방장에게만: REST */
       else this.ch.send({type:'broadcast',event:'m',payload:o});}catch(e){}},
   close(){const c=SBC||window.__FAKE_RT;[this.ch,this.inCh].forEach(x=>{if(x)try{x.unsubscribe();c&&c.removeChannel&&c.removeChannel(x);}catch(e){}});this.ch=this.inCh=this.inSend=null;this.on=false;this.members=[];this.hostId='';},
-  meta(){return{name:this.role==='spectator'?(this.op?'진행':'관전'):CFG.name||'PLAYER',role:this.role,t:this.t0,uid:MY_UID,h:this.h,op:this.op?1:0};},
+  meta(){return{name:this.role==='spectator'?(this.op?'진행':'관전'):CFG.name||'PLAYER',role:this.role,t:this.t0,uid:MY_UID,h:this.h,op:this.op?1:0,v:APP_VER};},
   /* 관전 PC: 대기방에 있을 때 방장 맡기 (접속 정보에 표시 → 모두에게 다시 확인 요청) */
   claim(){if(this.h||!this.on||this.role!=='spectator'||this.op||GAME)return;   /* 진행자 기기는 방장을 맡지 않음 (끊기거나 새로고침해도 경기 · 송출에 영향 없게) */
     this.h=1;try{this.ch.track(this.meta());}catch(e){}
@@ -3080,7 +3091,7 @@ function closeSettings(){show('main');}   /* 설정은 메인에서만 */
 function openSettings(keep){$('setFlt').textContent='화면 필터: '+(CFG.filter?'켬':'끔');$('setSnd').textContent='사운드: '+(CFG.sound?'켬':'끔');if(!keep)show('settings');}
 /* ---------- 대기방 (개인전) · 1P~4P 네 칸 · 칸마다 위에서부터 닉네임 / 캐릭터 / READY
    · 캐릭터는 입장 직후 캐릭터 선택창에서 각자 고름 (다른 사람이 고른 캐릭터는 선택 불가 · 방장이 확정)
-   · 사람 모두 READY + 진행 제어 [START] (관전 PC 만 · 플레이어는 시작 못 함) → 시나리오 · 타이틀 → 등록된 게임 연속 시작 (빈 자리는 AI, 남은 캐릭터 랜덤)
+   · 진행 제어 [START] (12/11: 들어온 플레이어 1~4명 · READY 안 해도) (관전 PC 만 · 플레이어는 시작 못 함) → 시나리오 · 타이틀 → 등록된 게임 연속 시작 (빈 자리는 AI, 남은 캐릭터 랜덤)
    · 혼자 연습(LOBBY.local)만 방장 START 로 바로 시작
    · 온라인(방장이 관리) / 연습(LOBBY.local, 서버 없이 AI와) ---------- */
 /* ★ 테스트 기간 스위치 ★ TEST_AI = true  → 1명부터 READY 하면 시작 · 빈 자리는 AI가 채움 (테스트 2주 동안, 혼자서도 테스트 가능)
@@ -3223,7 +3234,7 @@ function onNet(o){switch(o.t){
   case 'pick':if(NET.isHost&&!GAME&&LOBBY)hostPick(o.from,o.ch);break;
   case 'full':if(NET.role!=='spectator')toast('자리가 꽉 차서 관전으로 들어갑니다',3000);NET.role='spectator';lobbyUpd();break;
   case 'msg':toast(o.m);break;
-  case 'start':if(o.from===NET.hostId){startView(o.gid,o.slots);GAME.match=o.M;GAME.seed=o.seed;if(o.MT)MATCH=o.MT;toGame();}break;
+  case 'start':if(o.from===NET.hostId){HOST_OP=0;startView(o.gid,o.slots);GAME.match=o.M;GAME.seed=o.seed;if(o.MT)MATCH=o.MT;toGame();}break;
   case 'F':{if(o.from!==NET.hostId)break;const sd=o.F&&o.F.seed;
     if(GAME&&!GAME.host&&o.gid&&(o.gid!==GAME.gid||sd!=null&&GAME.seed!=null&&sd!==GAME.seed)&&screen!=='result'){startView(o.gid,o.slots);GAME.seed=sd;toGame();}   /* 시작 알림을 놓쳤으면 여기서 따라감 (같은 게임을 다시 시작한 경우 포함) */
     if(GAME&&!GAME.host){if(GAME.seed==null)GAME.seed=sd;if(o.slots)GAME.slots=o.slots;if(GDEF.applyFull&&(sd==null||sd===GAME.seed))GDEF.applyFull(GAME.pd,o.F);}
@@ -3234,7 +3245,7 @@ function onNet(o){switch(o.t){
   case 's':if(GAME&&!GAME.host&&o.g===GAME.gid){if(GAME.intro>0&&o.S&&o.S.f>0)endIntro();recvSnap(o);}
     else if(!GAME&&(NET.role==='spectator'||screen==='char'||screen==='lobby')&&o.g&&screen!=='result'){const n=performance.now();if(n-(onNet.askF||0)>3000){onNet.askF=n;NET.send({t:'gm',g:o.g,need:-1},NET.hostId);}}break;   /* 게임 중에 들어온 관전: 방장에게 전체 상태(F) 요청 */   /* 다른 게임의 화면은 무시 · 'go' 를 놓쳤어도 화면이 움직이면 설명창 닫음 */
   case 'go':if(GAME&&!GAME.host)endIntro();break;
-  case 'op':if(o.from===NET.hostId&&!NET.isHost){if(o.MT)MATCH=o.MT;opRecv(o);}break;   /* 오프닝 장면 (방장 기준) */
+  case 'op':if(o.from===NET.hostId&&!NET.isHost){if(o.MT)MATCH=o.MT;hostOpRecv(o);opRecv(o);}break;   /* 오프닝 장면 (방장 기준) · 12/11: 지금 버전은 오프닝이 없으므로 이 신호 = 방장이 예전 버전 (hostOpRecv) */
   case 'ipg':if(GAME&&GAME.intro>0&&o.g===GAME.gid){INTRO_PG=o.p|0;renderIntro();}break;   /* 진행자가 넘긴 설명 페이지 → 송출 · 플레이어 · 다른 진행자 모두 */
   case 'gacc':if(o.from===NET.hostId&&GAME&&!GAME.host&&o.g===GAME.gid)showAcc();break;   /* 누적 점수 공개 */
   case 'gres':if(o.from===NET.hostId&&GAME&&!GAME.host&&o.G&&o.G.gid===GAME.gid)showGres(o.G);break;
@@ -3290,6 +3301,14 @@ function opSend(force){if(!OP||!NET.on||isLocal()||!NET.isHost)return;const s=OP
 function opRecv(o){return;   /* 12/11: 오프닝(타이틀) 없음 → 무시 */if(GAME||screen==='result')return;
   if(!OP||screen!=='op'){OP={ph:''};opShow('title');return;}   /* 12/11: 시나리오 없음 → 처음 받으면 바로 타이틀 */
 }   /* 이미 타이틀이면 그대로 (예전 시나리오 장면 맞추기 · [◀ 이전] 은 없앰) */
+/* 12/11: 방장(관전 PC)이 예전 버전(타이틀 있음)일 때 — 방장은 타이틀에서 [게임 시작](go)을 기다리는데, 지금 버전 기기는 오프닝 신호를 무시해 대기방에 남아
+   [START] 만 보여서 눌러도 아무 일도 없던 것 (관전 PC 가 실행.bat 로 예전 index.html 을 연 경우 등)
+   → 방장이 오프닝 신호를 보내는 동안(1초마다)은 진행자 [다음] = [게임 시작] → 방장이 첫 게임 시작 · 진행자 · 관전 기기에 새로고침 안내 */
+let HOST_OP=0,HOST_OP_T=0;
+const hostOp=()=>!!HOST_OP&&!GAME&&screen==='lobby'&&performance.now()-HOST_OP<3000;
+function hostOpRecv(o){if(GAME||screen==='result'||o.ph!=='title'){HOST_OP=0;return;}const was=hostOp();HOST_OP=performance.now();if(!was){CTL_KEY='';renderCtl();}
+  if(NET.op&&HOST_OP-HOST_OP_T>15000){HOST_OP_T=HOST_OP;toast('방장 기기(관전 PC)가 예전 버전입니다 · [게임 시작] 으로 넘기고, 쉬는 시간에 관전 PC 를 최신 버전으로 새로고침해 주세요',5000,true);}}
+setInterval(()=>{if(HOST_OP&&!hostOp()){HOST_OP=0;CTL_KEY='';renderCtl();}},500);   /* 신호가 끊기면(방장이 첫 게임을 시작 · 나감) 원래 [START] 로 */
 /* 매 프레임 (60분의 1초 단위로 진행) */
 function opTick(dt){if(!OP||screen!=='op')return;const O=BOOTH.op;OP_ACC+=dt;
   while(OP_ACC>=1000/60){OP_ACC-=1000/60;if(OP.ph==='scn'){O.Scn.update();if(!amHost()&&OP.W)O.Scn.stage.sync(OP.W.i,OP.W.full,OP.W.end);}else if(OP.ph==='title')O.Title.update();}
@@ -3304,7 +3323,7 @@ let OPC_MUTE=false,OPC_KEY='';
 const OPC_NX={start:'게임 시작',sn:'다음 장면',np:'다음 설명',go:'게임 시작',res:'결과 보기',acc:'누적 점수',next:'다음 게임',last:'최종 결과',resume:'이어서 진행',fn:'순위 공개'};
 const opcNxName=c=>c==='fn'?finLabel():OPC_NX[c]||'';   /* 최종 결과: 4위 공개 → 3위 공개 → … → 1위 공개 */
 const opcNext=()=>{const c=ctlPri();return OPC_NX[c]?c:'';};   /* 일시정지 · 대기방은 [다음] 이 아님 (아래 줄 버튼) */
-function opcStat(){if(screen==='lobby'){const S=LOBBY?LOBBY.slots.filter(s=>s&&!s.bot):[];return `대기방 · READY ${S.filter(s=>s.ready).length} / ${S.length}`;}
+function opcStat(){const old=NET.members.filter(m=>(m.v||0)<APP_VER).length;if(old&&screen==='lobby')return `예전 버전 기기 ${old}대 · 그 기기를 새로고침해 주세요`;if(screen==='lobby'&&hostOp())return '관전 PC 메인 타이틀 (예전 버전)';if(screen==='lobby'){const S=LOBBY?LOBBY.slots.filter(s=>s&&!s.bot):[];return `대기방 · READY ${S.filter(s=>s.ready).length} / ${S.length}`;}
   if(screen==='op'){if(!OP)return '';return '메인 타이틀';}
   if(screen==='result')return '최종 결과'+(FIN_F&&!FIN_F.local&&FIN_G.length?` · 공개 ${FIN_N} / ${FIN_G.length}`:'');if(!GAME||!GDEF)return '';const nm=GDEF.title||'';
   if(GAME.gresAt)return nm+(GAME.gacc&&!GAME.gresLast?' · 누적 점수':' · 결과');   /* 마지막 판은 누적 단계 없음 */if(GAME.intro>0)return `${nm} · 설명`;
@@ -3441,7 +3460,7 @@ let SPEC_AT=0;
 function specNext(){if(!NET.on||!['lobby','game','result'].includes(screen))return;const n=performance.now();if(n-SPEC_AT<500)return;
   const o=NET.op;NET.op=1;let c='';try{c=opcNext();}finally{NET.op=o;}if(!c||!ctlReady(c))return;SPEC_AT=n;AU.sfx('ok');
   if(NET.isHost){hostCtl(c==='last'?'next':c,NET.id);return;}if(!NET.hostId){toast('방에 플레이어가 없습니다');return;}NET.send({t:'ctl',c:c==='last'?'next':c},NET.hostId);toast(`[${CTL_NAME[c]}] 요청`,1200);}
-function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return['start'];if(screen==='op')return OP&&OP.ph==='title'?['go','lobby']:['lobby'];   /* 오프닝: 시나리오 = [다음] [◀ 이전] [건너뛰기] · 타이틀 = [게임 시작] [◀ 이전 = 마지막 장면] */
+function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return hostOp()?['go','lobby']:['start'];   /* 12/11: 방장이 예전 버전이라 타이틀에서 기다리는 중 → [게임 시작] */if(screen==='op')return OP&&OP.ph==='title'?['go','lobby']:['lobby'];   /* 오프닝: 시나리오 = [다음] [◀ 이전] [건너뛰기] · 타이틀 = [게임 시작] [◀ 이전 = 마지막 장면] */
   if(screen==='result'){const st=FIN_F&&!FIN_F.local;return(st&&FIN_N<FIN_G.length?['fn']:[]).concat(st&&FIN_N>0?['pp']:[],['lobby']);}   /* 최종 결과: [순위 공개] 한 번에 한 순위씩 · [◀ 이전] 마지막 공개 되돌리기 */if(!GAME)return['lobby'];
   if(GAME.gresAt){const G=GAME.gresG||{};return[GAME.gacc?(GAME.gresLast?'last':'next'):'acc'].concat(GAME.gacc&&!G.first&&!G.last?['pp']:[],['restart','lobby']);}   /* 누적 점수 → [◀ 이전] 이번 판 점수 */return(GAME.intro>0?[INTRO_PG<INTRO_N-1?'np':'go'].concat(INTRO_PG>0?['pp']:[]):LASTS&&LASTS.ph==='end'?['res']:LASTS&&LASTS.pz?(LASTS.pzc?[]:['resume']):LASTS&&LASTS.ph==='play'&&!GAME.gresAt?['pause']:[]).concat(['restart','lobby']);}   /* [이 판 끝내기] 버튼은 없앰 (판은 시간이 다 되면 끝남) */
 let CTL_KEY='',CTL_ASK='',CTL_AT=0,CTL_PRI='',CTL_MV=false,CTL_PAT=0;
@@ -3463,8 +3482,10 @@ function sendCtl(c){if(c==='np'||c==='pp'&&screen==='game'&&GAME&&GAME.intro>0){
 let CTL_LAST={c:'',from:'',at:0};
 function ctlDup(c,from){CTL_LAST={c,from,at:performance.now()};return false;}   /* 12/11: 진행자 기기마다 누를 때마다 한 번씩 그대로 실행 (예전: 다른 기기가 0.8초 안에 같은 버튼을 누르면 한 번만) */
 function hostCtl(c,from){const say=m=>from===NET.id?toast(m):NET.send({t:'msg',m},from);
-  if(c==='start'){if(screen==='lobby'&&LOBBY&&!GAME&&!OP){const hum=LOBBY.slots.filter(s=>s&&!s.bot);if(!hum.length){say('입장한 플레이어가 없습니다');return;}if(hum.length<needHumans()||hum.some(s=>!s.ready)){say('플레이어가 모두 READY 해야 시작할 수 있습니다');return;}lobbyStart();}return;}
-  if(OP&&['sn','sk','go','pp'].includes(c)){opAct(c,say);return;}   /* 오프닝: 다음 · 이전 · 건너뛰기 · 게임 시작 */
+  if(c==='start'){if((screen==='lobby'||screen==='char')&&LOBBY&&!GAME&&!OP){const hum=LOBBY.slots.filter(s=>s&&!s.bot);if(!hum.length){say('입장한 플레이어가 없습니다');return;}
+      const n=hum.filter(s=>!s.ready).length;lobbyStart();if(n)say(`READY 전 플레이어 ${n}명도 함께 시작 (캐릭터를 안 고른 자리는 랜덤)`);}
+    else if(!OP)say(screen==='lobby'||screen==='char'?'방장 기기가 아직 대기방 정보를 받는 중입니다 · 잠시 후 다시':'이미 경기 중입니다');return;}   /* 12/11 현장: 진행자 START = 들어온 플레이어(1~4명)로 바로 시작 · READY 안 해도 · 방장 플레이어가 캐릭터 선택창에 있어도 (예전: 모두 READY 해야 · 방장이 선택창이면 아무 반응 없음) · 빈 자리는 AI */
+  if(OP&&['start','sn','sk','go'].includes(c)){opEnd();return;}   /* 12/11: 오프닝이 남아 있으면(있어서는 안 되지만) 어느 진행 버튼이든 바로 첫 게임으로 — 멈춘 채로 두지 않음 */   /* 오프닝: 다음 · 이전 · 건너뛰기 · 게임 시작 */
   if(c==='lobby'){if(GAME||OP||screen==='result'){NET.send({t:'msg',m:'진행자가 대기방으로 돌렸습니다'});toast('진행자가 대기방으로 돌렸습니다');backToRoom();}return;}
   if(screen==='result'){if((c==='fn'||c==='pp')&&FIN_F&&!FIN_F.local){const n=FIN_N+(c==='fn'?1:-1);if(n<0||n>FIN_G.length)return;finStep(n);NET.send({t:'fstep',n});}return;}   /* 최종 결과: 순위 공개 한 단계씩 (모든 기기 같은 단계) */
   if(c==='pp'){if(!gresBack())say('되돌릴 단계가 없습니다');return;}
@@ -3606,12 +3627,14 @@ function draw(S,pd){const f=performance.now()/16.67|0;g.setTransform(CS,0,0,CS,0
 $('logoImg').src=LOGO;$('nameIn').value=CFG.name;$('passIn').value=LS.get('pass','');
 /* 비밀번호 칸: 기억해 둔 비밀번호(*** 로 보임)에 이어 치면 틀린 값이 됨 → 칸을 누르면 전체 선택 (새로 치는 글자로 바로 바뀜) · 패드 글자판은 빈 칸부터 */
 {const pi=$('passIn');let pf=0;pi.addEventListener('focus',()=>{pi.select();pf=1;});pi.addEventListener('mouseup',e=>{if(pf){e.preventDefault();pf=0;}});}
-applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();   /* 오디오 미리 준비: 자동재생 허용(실행.bat) 크롬이면 입력 없이도 바로 소리 · 아니면 첫 입력 때 켜짐 */
+applyFilter();fit();show('main');requestAnimationFrame(loop);AU.init();
+{let r='';try{r=sessionStorage.getItem('kyb_auto')||'';sessionStorage.removeItem('kyb_auto');}catch(e){}if(r)setTimeout(()=>enterRoom(r==='player'&&!CFG.name?'spectator':r),400);}   /* 버전 새로고침 뒤: 같은 역할로 다시 입장 (플레이어는 같은 이름 · 기기 ID → 원래 자리) */   /* 오디오 미리 준비: 자동재생 허용(실행.bat) 크롬이면 입력 없이도 바로 소리 · 아니면 첫 입력 때 켜짐 */
 setInterval(()=>{bcastUpd();$('netst').textContent=NET.on?(NET.role==='spectator'?(NET.op?'진행자':'관전 중'):'ONLINE'):isLocal()&&screen==='lobby'?'연습 모드':'';},500);
 /* 오른쪽 위 메인으로 (캐릭터 선택 · 대기방 · 게임) · 관전 진행 제어 버튼 */
 /* 메인 BGM (12/10): 시나리오(오르골 BGM) · 003 게임(설명창 연습 · 플레이 = 게임 곡) 밖은 어디서나 — 메인 · 캐릭터 선택 · 대기방 · 타이틀 · 설명창 · 게임 · 결과 · 최종 결과 */
 function bgmWant(){if(screen==='op')return!(OP&&OP.ph==='scn');if(screen==='game'&&GAME&&GDEF&&GDEF.bgm===false)return!!GAME.gresAt;return true;}
 setInterval(()=>{AU.bgm(bgmWant()&&!(typeof BOOTH!=='undefined'&&BOOTH.songOn&&BOOTH.songOn()));   /* 12/11: 003 곡이 나오는 동안은 어떤 화면이든 메인 BGM 끔 (겹침 방지) */const on=['char','lobby','game'].includes(screen)&&isLocal();   /* 온라인 플레이어는 [메인으로] 없음 (12/10 · 진행자는 컨트롤러 왼쪽 위) */if($('homeBtn').hidden===on){$('homeBtn').hidden=!on;document.body.classList.toggle('hashome',on);paintSel();}renderCtl();},200);
+
 </script>
 </body>
 </html>
