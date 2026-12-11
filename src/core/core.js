@@ -271,7 +271,7 @@ function needName(){const n=$('nameIn').value.trim().slice(0,10);if(!n){toast('I
 const STAGE_PASS='YCC1211',STAGE_ROOM='YCC1211';
 /* 진행자 코드: 비밀번호 칸에 이 코드를 넣으면 ([플레이어] · [관전] 어느 쪽이든) 진행자 기기 (진행 제어 버튼 · 키보드 · 마우스로 진행) · 같은 방 · 최대 OP_MAX 대 (주 기기 + 예비)
    · 기존 비밀번호로 [관전] = 송출 화면 (진행 제어 UI 없음 · 눌러도 진행되지 않음) */
-const OP_PASS='MC1211',OP_MAX=2;
+const OP_PASS='MC1211',OP_MAX=Infinity;   /* 12/11: 진행자 기기 수 제한 없음 (코드만 맞으면 몇 대든 입장) */
 /* 12/10: 플레이어 = 메인에서 크리에이터 명만 넣고 [입장하기] (비밀번호 없음) · 관전(송출) · 진행자 = 설정 화면 [코드] 칸에 코드 → [코드로 입장] */
 function enterCode(){const p=$('passIn').value.trim().toUpperCase();if(p!==STAGE_PASS&&p!==OP_PASS){toast(p?'코드가 맞지 않습니다':'코드를 입력해 주세요');$('passIn').value='';$('passIn').focus();return;}
   LS.set('pass',p);enterRoom(p===OP_PASS?'op':'spectator');}   /* 맞으면 이 기기에 기억 (다음부터 [코드로 입장] 만) */
@@ -463,7 +463,7 @@ function opMount(){if($('scn'))return;const O=BOOTH.op,st=document.createElement
   $('stage').insertAdjacentHTML('beforeend',O.html+'<img id="logo" alt="" hidden>');$('logo').src=LOGO;   /* 타이틀의 게임기 화면 로고 = 부스와 같은 그림 */
   $('stage').addEventListener('pointerdown',e=>{if(!OP||!e.target.closest('#scn,#cut'))return;e.stopPropagation();AU.init();BOOTH.sfxInit();opPress(e.target.id==='scnSkip');},true);}   /* 부스 시나리오가 직접 받던 클릭은 막고 여기서 처리 */
 /* 방장: 대기방 START 뒤 (MATCH 를 만든 다음) */
-function opStart(){if(!opOK()){startMatchGame();return;}OP={ph:''};opShow('scn');opSend(true);}
+function opStart(){if(!opOK()){startMatchGame();return;}OP={ph:''};opShow('title');opSend(true);}   /* 12/11: 시나리오 컷신 없이 바로 메인 타이틀 */
 function opShow(ph){opMount();const O=BOOTH.op;if(!OP)OP={ph:''};show('op');BOOTH.sfxInit();
   if(ph==='scn'){OP.ph='scn';OP.W=null;$('cut').hidden=true;AU.bgm(false);O.Scn.start(opScnDone);}else opTitle();}
 /* 시나리오가 끝남 (마지막 장면 · 건너뛰기) → 타이틀 */
@@ -479,7 +479,7 @@ const OP_LOCK=70;   /* 타이틀이 뜬 뒤 약 1초는 [게임 시작] 을 받�
 /* 방장이 실행: sn 다음 · sk 건너뛰기 · go 게임 시작 (타이틀에서) */
 function opAct(c,say=toast){if(!OP||!amHost())return;const O=BOOTH.op;
   if(OP.ph==='scn'){if(c==='sk')O.Scn.stage.skip();else if(c==='sn')O.Scn.stage.adv();else if(c==='pp')O.Scn.stage.prev();else say('시나리오가 끝난 뒤 시작할 수 있습니다');opSend(true);return;}
-  if(OP.ph==='title'){if(c==='sk')return;if(c==='pp'){opBackScn(O.Scn.stage.st().n-1);opSend(true);return;}   /* 타이틀 → 마지막 장면 */if(O.Title.t<OP_LOCK)return;opEnd();}}
+  if(OP.ph==='title'){if(c==='sk'||c==='pp')return;   /* 12/11: 시나리오가 없으므로 타이틀에서 되돌아갈 곳 없음 */if(O.Title.t<OP_LOCK)return;opEnd();}}
 /* 타이틀에서 [◀ 이전]: 시나리오 n 번 장면으로 되돌아감 (모든 기기) */
 function opBackScn(n){if(!OP)return;const O=BOOTH.op;OP.ph='scn';OP.W=null;$('cut').hidden=true;AU.bgm(false);O.Scn.start(opScnDone);O.Scn.stage.jump(n);CTL_KEY='';renderCtl();}
 /* 지금 시나리오 장면 번호 (진행 제어 [◀ 이전] 표시용) */
@@ -646,7 +646,7 @@ const CTL_SVG=(()=>{const P=b=>`<svg viewBox="0 0 12 12" width="24" height="24" 
     fn:P('<rect x="1" y="7" width="3" height="4" stroke="none"/><rect x="4.5" y="2" width="3" height="9" stroke="none"/><rect x="8" y="5" width="3" height="6" stroke="none"/>')};})();
 const CTL_NAME={res:'결과 보기 ▶',sn:'다음 ▶',sk:'건너뛰기',pause:'일시정지',acc:'누적 점수 ▶',resume:'이어서 진행 ▶',pp:'◀ 이전',np:'다음 ▶',start:'게임 시작',go:'게임 시작 ▶',restart:'이 판 다시',lobby:'대기방으로',next:'다음 게임 ▶',last:'최종 결과 ▶',fn:'순위 공개 ▶'};
 const ctlOn=()=>NET.on&&NET.role==='spectator'&&NET.op&&['lobby','op','game','result'].includes(screen);
-function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return['start'];if(screen==='op')return OP&&OP.ph==='title'?['go','pp','lobby']:['sn'].concat(opScnI()>0?['pp']:[],['sk','lobby']);   /* 오프닝: 시나리오 = [다음] [◀ 이전] [건너뛰기] · 타이틀 = [게임 시작] [◀ 이전 = 마지막 장면] */
+function ctlList(){if(!ctlOn())return[];if(screen==='lobby')return['start'];if(screen==='op')return OP&&OP.ph==='title'?['go','lobby']:['sn'].concat(opScnI()>0?['pp']:[],['sk','lobby']);   /* 오프닝: 시나리오 = [다음] [◀ 이전] [건너뛰기] · 타이틀 = [게임 시작] [◀ 이전 = 마지막 장면] */
   if(screen==='result'){const st=FIN_F&&!FIN_F.local;return(st&&FIN_N<FIN_G.length?['fn']:[]).concat(st&&FIN_N>0?['pp']:[],['lobby']);}   /* 최종 결과: [순위 공개] 한 번에 한 순위씩 · [◀ 이전] 마지막 공개 되돌리기 */if(!GAME)return['lobby'];
   if(GAME.gresAt){const G=GAME.gresG||{};return[GAME.gacc?(GAME.gresLast?'last':'next'):'acc'].concat(GAME.gacc&&!G.first&&!G.last?['pp']:[],['restart','lobby']);}   /* 누적 점수 → [◀ 이전] 이번 판 점수 */return(GAME.intro>0?[INTRO_PG<INTRO_N-1?'np':'go'].concat(INTRO_PG>0?['pp']:[]):LASTS&&LASTS.ph==='end'?['res']:LASTS&&LASTS.pz?(LASTS.pzc?[]:['resume']):LASTS&&LASTS.ph==='play'&&!GAME.gresAt?['pause']:[]).concat(['restart','lobby']);}   /* [이 판 끝내기] 버튼은 없앰 (판은 시간이 다 되면 끝남) */
 let CTL_KEY='',CTL_ASK='',CTL_AT=0,CTL_PRI='',CTL_MV=false,CTL_PAT=0;
@@ -734,8 +734,11 @@ function finalResult(){const tot=totals(MATCH.res),{first}=standings(MATCH.res),
    → 방장 버튼 · 진행 제어 [대기방으로] → 대기방 (공동 순위는 같이 공개) */
 let FIN_T=[],FIN_F=null,FIN_G=[],FIN_N=0;const FIN_H=82;   /* FIN_F = 지금 보여 주는 최종 결과 (늦게 들어온 관전에게 다시 보냄) · FIN_G = 공개 묶음(아래 순위부터) · FIN_N = 공개한 묶음 수 */
 /* 공개 순서: 순위 묶음(공동 순위는 함께)을 아래부터 · 1위 묶음이 맨 마지막 */
-function finGroups(F){const rk=finRanks(F),G=[];F.order.slice().reverse().forEach(i=>{const g=G.find(x=>x.r===rk[i]);if(g)g.l.push(i);else G.push({r:rk[i],l:[i]});});return G;}
-const finLabel=()=>{const g=FIN_G[FIN_N];return g?g.r+'위 공개':'';};
+function finGroups(F){const rk=finRanks(F),G=[];F.order.slice().reverse().forEach(i=>{const g=G.find(x=>x.r===rk[i]);if(g)g.l.push(i);else G.push({r:rk[i],l:[i]});});
+  G.forEach(g=>g.w=g.l.slice());   /* w = 이 묶음에서 우승(1위) 칸 */
+  if(G.length>=2){const top=G.pop(),sec=G.pop();G.push({r:sec.r,top:1,l:sec.l.concat(top.l),w:top.l,lb:`${top.r}·${sec.r}위`});}   /* 12/11: 1위 · 2위를 한 번에 (두구두구 + 좌우 떨림 → 같이 공개) */
+  else G.forEach(g=>{if(g.r===1)g.top=1;});return G;}
+const finLabel=()=>{const g=FIN_G[FIN_N];return g?(g.lb||g.r+'위')+' 공개':'';};
 function finRanks(F){const rk=[0,0,0,0];let prev=null,rank=0;F.order.forEach((i,r)=>{const key=F.tot[i]+'/'+F.first[i];if(key!==prev){rank=r+1;prev=key;}rk[i]=rank;});return rk;}
 function showFinal(F,n){FIN_F=F;FIN_G=finGroups(F);FIN_N=0;show('result');document.body.classList.toggle('specfin',NET.on&&NET.role==='spectator');   /* 관전(송출) 최종 결과: 크게 */
   {const h=document.querySelector('#scr-result [data-act=home]');if(h)h.parentElement.style.display=F.local?'':'none';}   /* 온라인은 메인으로 버튼 없음 (12/10 · 대기방은 진행 제어로) */FIN_T.forEach(clearTimeout);FIN_T=[];RES_AT=0;const fx=$('resFx');fx.hidden=true;fx.className='';
@@ -747,7 +750,7 @@ function showFinal(F,n){FIN_F=F;FIN_G=finGroups(F);FIN_N=0;show('result');docume
   if(F.local){const groups=FIN_G.slice(),top=groups.pop();let t=1300;   /* 혼자 연습: 저절로 공개 (아래 순위부터 1.5초마다 → 두구두구 → 1위) */
     groups.forEach(g=>{FIN_T.push(setTimeout(()=>finOpen(F,g.l,false),t));t+=1500;});
     FIN_T.push(setTimeout(()=>{if(screen!=='result')return;top.l.forEach(i=>{const el=$('fr'+i);if(el)el.classList.add('shk');});AU.sfx('roll');},t));   /* 두구두구: 가려진 1위 칸만 흔들림 (문구 없음) */
-    FIN_T.push(setTimeout(()=>finalReveal(F,top.l),t+2600));}
+    FIN_T.push(setTimeout(()=>finalReveal(F,top.l,top.w),t+2600));}
   else if(n)finStep(n,true);   /* 온라인: 진행 제어 [순위 공개] 를 누를 때마다 한 순위씩 (늦게 들어온 기기는 공개된 단계까지 바로) */
   if(GAME&&GAME.local)GAME=null;MATCH=null;CTL_KEY='';renderCtl();}
 /* 최종 결과 공개 단계 맞추기: n = 공개할 묶음 수 · 1위 묶음은 두구두구(2.6초) 뒤 공개 (quick = 늦게 들어옴: 바로) · 줄이면 마지막 공개를 되돌림 */
@@ -755,8 +758,8 @@ function finStep(n,quick){const F=FIN_F;if(!F||screen!=='result')return;n=clamp(
   if(n<FIN_N){while(FIN_N>n){FIN_N--;finHide(F,FIN_G[FIN_N].l,FIN_N===FIN_G.length-1);}}
   else while(FIN_N<n){const g=FIN_G[FIN_N++],top=FIN_N===FIN_G.length;
     if(!top)finOpen(F,g.l,false);
-    else if(quick)finalReveal(F,g.l);
-    else{g.l.forEach(i=>{const el=$('fr'+i);if(el)el.classList.add('shk');});AU.sfx('roll');FIN_T.push(setTimeout(()=>finalReveal(F,g.l),2600));}}   /* 두구두구: 가려진 1위 칸만 흔들림 */
+    else if(quick)finalReveal(F,g.l,g.w);
+    else{g.l.forEach(i=>{const el=$('fr'+i);if(el)el.classList.add('shk');});AU.sfx('roll');FIN_T.push(setTimeout(()=>finalReveal(F,g.l,g.w),2600));}}   /* 두구두구: 가려진 1위 · 2위 칸이 함께 좌우로 떨림 */
   CTL_KEY='';renderCtl();}
 /* 공개 되돌리기 (진행 제어 [◀ 이전]): 다시 가림 · 1위면 제목 · 게임별 1위도 지움 */
 function finHide(F,L,top){L.forEach(i=>{const el=$('fr'+i);if(!el)return;el.classList.remove('open','win','shk');el.classList.add('hid');
@@ -773,8 +776,8 @@ function finOpen(F,L,win){if(screen!=='result')return;AU.sfx(win?'win':'big');
     const pt=el.querySelector('.pt'),t0=performance.now();let tk=0;
     (function up(){if(screen!=='result'||el.classList.contains('hid'))return;   /* 공개를 되돌렸으면 멈춤 */const now=performance.now(),k=clamp((now-t0)/900,0,1);pt.textContent=Math.round(F.tot[i]*(1-Math.pow(1-k,2))).toLocaleString();
       if(now-tk>60&&k<1){tk=now;AU.sfx('tap');}if(k<1)requestAnimationFrame(up);else{pt.classList.remove('pop');void pt.offsetWidth;pt.classList.add('pop');}})();});}
-function finalReveal(F,L){if(screen!=='result')return;$('resFx').hidden=true;   /* 두구두구 글자를 걷고 바로 1위 칸 공개 (큰 글자로 칸을 가리지 않음) */
-  finOpen(F,L,true);const ti=$('resTitle');ti.classList.remove('pop');void ti.offsetWidth;ti.classList.add('pop');
+function finalReveal(F,A,L){if(screen!=='result')return;$('resFx').hidden=true;   /* 두구두구 뒤 1위 · 2위 칸을 같이 공개 (A = 이번에 여는 칸 전부 · L = 그중 1위) */
+  L=L||A;const sec=A.filter(i=>!L.includes(i));if(sec.length)finOpen(F,sec,false);finOpen(F,L,true);const ti=$('resTitle');ti.classList.remove('pop');void ti.offsetWidth;ti.classList.add('pop');
   const nm=L.map(i=>`<span style="color:${PCOL[i]}">${esc(F.slots[i].name)}</span>`).join(' · ');
   $('resTitle').innerHTML=`${nm} ${L.length>1?'공동 우승!':'최종 우승!'}`;$('resGame').textContent=`${F.games.length}개 게임 누적 점수 · 모두 수고하셨습니다!`;
   /* 우승 칸 주변 폭죽 (세 번) */
