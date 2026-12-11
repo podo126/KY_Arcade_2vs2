@@ -162,7 +162,7 @@ function rt(){if(window.__FAKE_RT)return window.__FAKE_RT;if(!SBC)SBC=supabase.c
 /* ---------- 버전 (12/11 현장) · 방에 더 새 버전 기기가 들어오면 이 기기는 경기 중이 아닐 때 저절로 새로고침 → 같은 역할로 다시 입장 ----------
    · 고칠 때마다 APP_VER 를 올림 (숫자가 클수록 새 버전) · 예전 버전(v 없음 = 0) 기기는 진행자 화면에 '예전 버전 기기 n대' 로 보임
    · 실행.bat 처럼 예전 파일을 직접 연 기기는 새로고침해도 그대로 → 한 번만 시도하고 안내 (무한 새로고침 없음) */
-const APP_VER=2026121105;
+const APP_VER=2026121106;
 function verCheck(){if(!NET.on)return;const nv=Math.max(0,...NET.members.map(m=>m.v||0));if(nv<=APP_VER)return;
   if(GAME||!['main','lobby','char','settings'].includes(screen))return;   /* 경기 중 · 결과 화면에서는 끝난 뒤 */
   let done=0;try{done=+sessionStorage.getItem('kyb_rl')||0;}catch(e){}
