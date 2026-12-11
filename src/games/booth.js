@@ -164,25 +164,25 @@ function btSpecDraw(P,S,f){const M=GAME.match,ps=S.ps||[0,0,0,0];
 /* 설명 속 버튼 = 게임 화면과 같은 색 동그라미 + 조이패드 글자 (노랑 X · 초록 Y · 파랑 A · 빨강 B) */
 const BTK=k=>`<i class="kp kp-${k}">${{a:'X',b:'Y',c:'A',d:'B'}[k]}</i>`;
 const BT_INFO={
-  dodge:{title:'할 일 피하기',win:'60초 동안 점수 1위!',ctrl:['<b>◀ ▶</b> 이동','<b>아무 버튼</b> 대시'],
+  dodge:{title:'할 일 피하기',win:`${BOOTH.SEC.dodge}초 동안 점수 1위!`,ctrl:['<b>◀ ▶</b> 이동','<b>아무 버튼</b> 대시'],
     tip:['오래 버틸수록 점수 ↑','아슬하게 피하면 보너스','목숨 1개 남으면 점수 2배'],
     caution:['목숨 3개 · 다 닳으면 그 자리에서 끝'],
     gim:[{ic:'bag',n:'할 일',d:'맞으면 목숨 -1 · 점점 빨라지고 많아짐'},
       {ic:'drop',n:'빨강 · 노랑 할 일',d:'빨강은 아주 빠르게 · 노랑은 흔들리며 떨어짐'},
-      {ic:'storm',n:'업무 폭탄 경보',d:'24초마다 3초 폭우 · 버티면 +1000'},
+      {ic:'storm',n:'업무 폭탄 경보',d:'15초에 사이렌 → 3초 폭우 · 버티면 +1000'},   /* 12/11: stormSec 14 (30초 판에 한 번) */
       {ic:'snack',n:'간식',d:'먹으면 +500'},
       {ic:'umb',n:'휴가 파라솔',d:'3초 무적 · 튕겨 낸 할 일마다 +200'},
       {ic:'soju',n:'쏘즙',d:'목숨 +1 (최대 4개)'}],
     hint:'<span class="kk">◀</span><span class="kk">▶</span> 이동 · 아무 버튼 = 대시'},
-  whack:{title:'스트레스 뿅망치',same:false,win:'60초 동안 점수 1위!',ctrl:['위 줄 '+BTK('a')+' · '+BTK('a')+'+'+BTK('b')+' · '+BTK('b'),'아래 줄 '+BTK('c')+' · '+BTK('c')+'+'+BTK('d')+' · '+BTK('d'),'가운데 = 두 버튼 같이!'],   /* 냄비 3x2 (12/10) */
+  whack:{title:'스트레스 뿅망치',same:false,win:`${BOOTH.SEC.whack}초 동안 점수 1위!`,ctrl:['위 줄 '+BTK('a')+' · '+BTK('a')+'+'+BTK('b')+' · '+BTK('b'),'아래 줄 '+BTK('c')+' · '+BTK('c')+'+'+BTK('d')+' · '+BTK('d'),'가운데 = 두 버튼 같이!'],   /* 냄비 3x2 (12/10) */
     tip:['가운데 냄비 2배','연속으로 잡을수록 최대 2배','마지막 10초 2배'],
     caution:['놓치면 연속(콤보)이 끊김'],   /* 무대용: 헛방 감점 없음 (12/10) */
     gim:[{ic:'yk',n:'양파쿵야',d:'잡으면 +100'},
       {ic:'gold',n:'황금 쿵야',d:'+500 · 금방 숨음'},
       {ic:'clock',n:'슬로우 쿵야',d:'잡으면 3초 동안 슬로모션'},
       {ic:'fake',n:'가짜 양파 (보라 잎)',d:'때리면 -300 · 0.5초 못 때림'},
-      {n:'쿵야 러시',d:'25초부터 5초 동안 두 마리씩'},
-      {ic:'yk',n:'대왕 쿵야',d:'50초 등장 · 5초 안에 40번 연타 +3000'}],
+      {n:'쿵야 러시',d:`${Math.floor(BOOTH.SEC.whack*25/60)}초부터 5초 동안 두 마리씩`},   /* 12/11: 시점은 제한 시간 비율 (부스 Whack ev 와 같은 식) */
+      {ic:'yk',n:'대왕 쿵야',d:`${Math.floor(Math.min(BOOTH.SEC.whack*50/60,BOOTH.SEC.whack-5-2.9))}초 등장 · 5초 안에 40번 연타 +3000`}],
     hint:'위 줄 '+BTK('a')+' · '+BTK('a')+'+'+BTK('b')+' · '+BTK('b')+'  아래 줄 '+BTK('c')+' · '+BTK('c')+'+'+BTK('d')+' · '+BTK('d')},
   dance:{title:'집 보내줘 댄스',gtxt:true,win:'곡이 끝날 때 점수 1위!',ctrl:[BTK('a')+BTK('b')+BTK('c')+BTK('d')+' 커맨드를 왼쪽부터 순서대로','게이지가 다 차기 전에!'],
     tip:['빨리 끝낼수록 PERFECT','연속으로 맞힐수록 점수 ↑','긴 커맨드일수록 점수 ↑'],
@@ -221,4 +221,4 @@ const BT_INFO_T={};for(const k in BT_INFO)BT_INFO_T[k]=BT_INFO[k].title;
     draw:boothDraw});});
 /* 게임 화면을 떠나면 003 곡 정지 (내 게임 곡은 DN_SND 감시가, 관전 곡은 여기서) */
 const BT_SONG={on:false};
-setInterval(()=>{if(typeof BOOTH==='undefined')return;if(!(screen==='game'&&GAME&&GDEF&&GDEF.booth))BOOTH.watchVol(1);const on=screen==='game'&&GAME&&GDEF&&GDEF.booth&&GAME.gid==='dance';if(!on){BOOTH.setGame(null);if(BT_SONG.on){BT_SONG.on=false;BOOTH.stopSong();}}},300);
+setInterval(()=>{if(typeof BOOTH==='undefined')return;if(!(screen==='game'&&GAME&&GDEF&&GDEF.booth))BOOTH.watchVol(1);const on=screen==='game'&&GAME&&GDEF&&GDEF.booth&&GAME.gid==='dance'&&!GAME.gresAt;if(!on){BOOTH.setGame(null);if(BT_SONG.on){BT_SONG.on=false;BOOTH.stopSong();}}},300);   /* 12/11: 003 결과창이 뜨면(gresAt) 곡도 멈춤 — 결과창부터 메인 BGM 이 다시 나오므로 (예전: 곡이 끝까지 남아 메인 BGM 과 겹침 · 관전 · 플레이어 기기) */
